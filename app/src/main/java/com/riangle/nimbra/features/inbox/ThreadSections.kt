@@ -63,8 +63,15 @@ fun LazyListScope.threadSections(
     starred: List<ThreadRow>? = null,
     selecting: RowSelecting? = null,
     listsEveryAccount: Boolean = false,
+    /** The group standing at a conversation, in its place (`senderGroupRows`). */
+    groupRow: ((ThreadRow) -> (@Composable () -> Unit)?)? = null,
+    headers: Boolean = true,
 ) {
     fun rows(threads: List<ThreadRow>) = items(threads, key = { "${it.accountId}/${it.id}" }, contentType = { "row" }) { row ->
+        groupRow?.invoke(row)?.let {
+            it()
+            return@items
+        }
         // Beside the thread (tablet, foldable): the thread shown there is highlighted.
         val selection = LocalThreadSelection.current
         val inset = LocalListInset.current
@@ -127,7 +134,7 @@ fun LazyListScope.threadSections(
         }
     }
     for (group in groups) {
-        item(key = "header-${group.title}", contentType = "header") {
+        if (headers) item(key = "header-${group.title}", contentType = "header") {
             SectionHeaderRow(group.title.text())
         }
         rows(group.threads)

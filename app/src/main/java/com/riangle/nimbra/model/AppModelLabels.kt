@@ -187,6 +187,10 @@ internal fun AppModel.changeRow(key: ThreadKey, change: (ThreadRow) -> ThreadRow
         search = state.search.copy(results = state.search.results.map { if (it.isThread(key, null)) change(it) else it }),
         waitingMail = if (state.waitingRow(key) == null) state.waitingMail else state.waitingMail.map { if (it.waitingKey == key) change(it) else it },
         opened = state.opened[key]?.let { state.opened + (key to it.copy(row = change(it.row))) } ?: state.opened,
+        groupSearches = state.groupSearches.mapValues { (ref, found) ->
+            if (found.found.none { it.isThread(key, ref.key) }) found
+            else found.copy(found = found.found.map { if (it.isThread(key, ref.key)) change(it) else it })
+        },
     )
 }
 
@@ -197,12 +201,20 @@ internal fun AppModel.changeRows(accountId: String, change: (ThreadRow) -> Threa
             value.copy(threads = value.threads.map { if ((it.accountId ?: listing.accountId) == accountId) change(it) else it })
         },
         search = state.search.copy(results = state.search.results.map { if (it.accountId == accountId) change(it) else it }),
+        groupSearches = state.groupSearches.mapValues { (ref, found) ->
+            found.copy(found = found.found.map { if ((it.accountId ?: ref.key.accountId) == accountId) change(it) else it })
+        },
     )
 }
 
 /** The listings, Search's results and the open threads as they were before a change the engine refused. */
 internal fun AppModel.putBack(before: AppState) = _state.update {
-    it.copy(listings = before.listings, opened = before.opened, search = it.search.copy(results = before.search.results))
+    it.copy(
+        listings = before.listings,
+        opened = before.opened,
+        search = it.search.copy(results = before.search.results),
+        groupSearches = before.groupSearches,
+    )
 }
 
 /**

@@ -173,7 +173,7 @@ internal fun AppModel.putAwayAccount(id: String) = _state.update { state ->
         lastShown = state.lastShown?.takeIf { it.accountId != id },
         selection = state.selection?.takeIf { it.key.accountId != id && !it.key.isEveryAccount },
         firstSyncing = state.firstSyncing - id,
-    )
+    ).withoutSenderGroups()
 }
 
 /** An account that signs in with an API token: a JMAP account on Fastmail's own server. */

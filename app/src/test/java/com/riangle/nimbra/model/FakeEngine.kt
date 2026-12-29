@@ -3,6 +3,8 @@ package com.riangle.nimbra.model
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.key
+import com.riangle.nimbra.core.GroupOptions
+import com.riangle.nimbra.core.SenderGroup
 import com.riangle.nimbra.core.Account
 import com.riangle.nimbra.core.AccountKind
 import com.riangle.nimbra.core.AccountSecurity
@@ -276,6 +278,22 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
     override fun searchAttachmentFacts(accountId: String, query: String, threadIds: List<String>, newestMs: Long): List<AttachmentFacts> {
         called("searchAttachmentFacts", threadIds.joinToString(","))
         return threadIds.map { AttachmentFacts(facts[it], null) }
+    }
+
+    /** An open group's older mail, by "account page" ("first" for the first). */
+    val senderPages = mutableMapOf<String, ThreadPage>()
+
+    override fun senderGroups(accountId: String?, mailbox: Mailbox, options: GroupOptions, rows: List<ThreadRow>): List<SenderGroup> {
+        called("senderGroups", accountId ?: "all", mailbox.routeId, rows.size)
+        return rows.filterNot { options.unreadOnly && !it.unread }
+            .groupBy { it.senderAddress.orEmpty() }
+            .filter { it.key.isNotEmpty() && it.value.size > 1 }
+            .map { (sender, threads) -> SenderGroup(sender, threads.sortedByDescending { it.timestampMs }) }
+    }
+
+    override fun senderThreads(accountId: String, mailbox: Mailbox, address: String, unreadOnly: Boolean, page: String?): ThreadPage {
+        called("senderThreads", accountId, page ?: "first")
+        return senderPages["$accountId ${page ?: "first"}"] ?: ThreadPage(emptyList(), null)
     }
 
     override fun cachedThreads(accountId: String, mailbox: Mailbox): List<ThreadRow> {

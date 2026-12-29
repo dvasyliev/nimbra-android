@@ -1,0 +1,220 @@
+package com.riangle.nimbra.model
+
+import com.riangle.nimbra.core.Mailbox
+import com.riangle.nimbra.core.ThreadPage
+import com.riangle.nimbra.core.ThreadRow
+import com.riangle.nimbra.model.FakeEngine.Companion.gmail
+import com.riangle.nimbra.model.FakeEngine.Companion.imap
+import com.riangle.nimbra.model.FakeEngine.Companion.model
+import com.riangle.nimbra.model.FakeEngine.Companion.row
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import com.riangle.nimbra.core.NimbraException
+
+/**
+ * What an open group and a group's menu do with the conversations: Select all while older mail
+ * is on its way, Delete, Delete forever and Move to, through the app.
+ */
+class SenderGroupActionsTest {
+    private val inbox = ListingKey("g1", Mailbox.Inbox)
+    private val trash = ListingKey("g1", Mailbox.Trash)
+    private val shop = "news@shop.example.com"
+    private val ref = SenderGroupRef(inbox, shop)
+    private val trashed = SenderGroupRef(trash, shop)
+
+    private fun from(id: String, at: Long, sender: String = shop, account: String? = null) =
+        row(id, account = account, seconds = at).copy(senderAddress = sender)
+
+    private val rows get() = listOf(from("s2", 40), from("a", 30, "ben@example.com"), from("s1", 20))
+
+    /** Two conversations from a shop around one from a friend, in the Inbox and in Trash, grouping on. */
+    private fun TestScope.started(next: String? = null): Pair<AppModel, FakeEngine> {
+        val engine = FakeEngine(listOf(gmail))
+        for (key in listOf(inbox, trash)) {
+            engine.cached[key] = rows
+            engine.pages[key] = ThreadPage(rows, next.takeIf { key == inbox })
+        }
+        engine.prefs = engine.prefs.copy(groupBySender = true)
+        val model = model(engine, this).also { it.start() }
+        return model to engine
+    }
+
+    private fun page(vararg ids: String, next: String? = null) =
+        ThreadPage(ids.mapIndexed { index, id -> from(id, 10L - index) }, next)
+
+    private fun members(model: AppModel, ref: SenderGroupRef = this.ref) = model.state.value.members(shop, ref.key)
+
+    private fun ids(threads: List<ThreadRow>) = threads.map { it.id }
+
+    private fun listed(model: AppModel, key: ListingKey) = ids(model.state.value.listings[key]?.threads.orEmpty())
+
+    private fun calls(engine: FakeEngine, name: String) = engine.calls.filter { it.startsWith("$name ") }
+
+    // Select all while a page is loading
+
+    /** The group open, its first older page held, and Select all tapped. */
+    private fun TestScope.selectingWhileAPageLoads(model: AppModel, held: Job): Pair<Job, Job> {
+        model.bulkTail = held
+        model.openSenderGroup(ref)
+        val loading = launch { model.loadOlderMail(ref) }
+        testScheduler.runCurrent()
+        model.beginSelecting(inbox, sender = shop)
+        val selecting = launch { model.selectAll() }
+        testScheduler.runCurrent()
+        assertEquals(2, model.state.value.selection?.ids?.size)
+        return loading to selecting
+    }
+
+    @Test
+    fun selectAllWaitsForAPageAlreadyLoading() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = page("o1", next = "p2")
+        engine.senderPages["g1 p2"] = page("o2")
+        val held = Job()
+        val (loading, selecting) = selectingWhileAPageLoads(model, held)
+        held.complete()
+        loading.join()
+        selecting.join()
+        assertEquals(4, model.state.value.selection?.ids?.size)
+    }
+
+    @Test
+    fun selectAllStopsWhenThePageItWaitedForFails() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.failing["senderThreads"] = NimbraException.Offline()
+        val held = Job()
+        val (loading, selecting) = selectingWhileAPageLoads(model, held)
+        held.complete()
+        loading.join()
+        selecting.join()
+        assertEquals(2, model.state.value.selection?.ids?.size)
+        // The page under way, and one more try.
+        assertEquals(2, calls(engine, "senderThreads").size)
+    }
+
+    @Test
+    fun cancelEndsASelectAllThatWaits() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = page("o1")
+        val held = Job()
+        val (loading, selecting) = selectingWhileAPageLoads(model, held)
+        model.endSelecting()
+        // Ends with the page still held.
+        selecting.join()
+        assertNull(model.state.value.selection)
+        held.complete()
+        loading.join()
+    }
+
+    @Test
+    fun anAnswerFromAnotherSpaceDoesNotLeaveTheSearchLoading() = runTest {
+        val (model, _) = started(next = "2")
+        val held = Job()
+        model.bulkTail = held
+        model.openSenderGroup(ref)
+        val loading = launch { model.loadOlderMail(ref) }
+        testScheduler.runCurrent()
+        model.spaceGeneration++
+        held.complete()
+        loading.join()
+        assertFalse(model.state.value.groupSearches.getValue(ref).isLoading)
+    }
+
+    // The group's menu
+
+    /** The open group of the Inbox with one older conversation found. */
+    private suspend fun TestScope.startedWithOlder(): Pair<AppModel, FakeEngine> {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = page("o1")
+        model.openSenderGroup(ref)
+        model.loadOlderMail(ref)
+        return model to engine
+    }
+
+    @Test
+    fun deletingAGroupAndUndoingBringsAllOfItBack() = runTest {
+        val (model, engine) = startedWithOlder()
+        model.askGroup(GroupAsk.Kind.Trash, ref, members(model))
+        model.confirmGroup(model.state.value.groupAsk!!)
+        assertEquals(listOf("a"), listed(model, inbox))
+        assertEquals(emptyList<ThreadRow>(), members(model))
+        assertEquals(listOf("applyMany s2,s1,o1 TRASH"), calls(engine, "applyMany"))
+        model.undoToast()
+        assertEquals(listOf("s2", "a", "s1"), listed(model, inbox))
+        assertEquals(listOf("s2", "s1", "o1"), ids(members(model)))
+        assertEquals(2, calls(engine, "applyMany").size)
+    }
+
+    /** Trash shown, and Delete forever asked for the shop's group. */
+    private suspend fun TestScope.askingToDelete(): Triple<AppModel, FakeEngine, GroupAsk> {
+        val (model, engine) = started()
+        model.show(trash)
+        model.askGroup(GroupAsk.Kind.DeleteForever, trashed, members(model, trashed))
+        return Triple(model, engine, model.state.value.groupAsk!!)
+    }
+
+    @Test
+    fun deleteForeverTakesOnlyWhatWasAskedAboutAndIsStillInTrash() = runTest {
+        val (model, engine, ask) = askingToDelete()
+        assertEquals(emptyList<String>(), calls(engine, "delete"))
+        // Meanwhile one was restored elsewhere and another arrived.
+        engine.cached[trash] = listOf(from("s3", 50), from("s2", 40), from("a", 30, "ben@example.com"))
+        engine.pages.remove(trash)
+        model.refresh(trash)
+        model.confirmGroup(ask)
+        assertEquals(listOf("delete s2"), calls(engine, "delete"))
+        assertEquals(listOf("s3", "a"), listed(model, trash))
+    }
+
+    @Test
+    fun cancellingTheQuestionDeletesNothing() = runTest {
+        val (model, engine, _) = askingToDelete()
+        model.dismissGroupAsk()
+        model.refresh(trash)
+        assertEquals(emptyList<String>(), calls(engine, "delete"))
+        assertEquals(listOf("s2", "a", "s1"), listed(model, trash))
+    }
+
+    @Test
+    fun withoutFullAccessItAsksAndDeletesNothing() = runTest {
+        val (model, engine, ask) = askingToDelete()
+        engine.failingOnce["delete"] = NimbraException.NeedsFullAccess()
+        model.confirmGroup(ask)
+        assertEquals(ask, model.state.value.groupNeedsAccess)
+        assertEquals(listOf("s2", "a", "s1"), listed(model, trash))
+        // The one refused call, and no other.
+        assertEquals(listOf("delete s2"), calls(engine, "delete"))
+    }
+
+    @Test
+    fun movingAGroupTakesAllOfItWithOneUndo() = runTest {
+        val (model, engine) = startedWithOlder()
+        val label = MailLabel(id = "L1", name = "Travel", index = 0, color = null)
+        model.runBulk(BulkAction.Move(label, leavesInbox = true), members(model).keys(inbox))
+        assertEquals(listOf("a"), listed(model, inbox))
+        assertEquals(emptyList<ThreadRow>(), members(model))
+        assertEquals(listOf("relabelMany s2,s1,o1 +[L1] -[]"), calls(engine, "relabelMany"))
+        model.undoToast()
+        assertEquals(listOf("s2", "a", "s1"), listed(model, inbox))
+        assertEquals(listOf("s2", "s1", "o1"), ids(members(model)))
+    }
+
+    @Test
+    fun moveToIsNotOfferedAcrossAccountsNorInTrashAndSpam() = runTest {
+        val (model, _) = started()
+        val mine = members(model)
+        val other = from("m1", 5, account = imap.id)
+        assertTrue(canMoveGroup(ref, mine))
+        assertFalse(canMoveGroup(ref, mine + other))
+        assertFalse(canMoveGroup(trashed, mine))
+        assertFalse(canMoveGroup(SenderGroupRef(ListingKey("g1", Mailbox.Spam), shop), mine))
+    }
+}

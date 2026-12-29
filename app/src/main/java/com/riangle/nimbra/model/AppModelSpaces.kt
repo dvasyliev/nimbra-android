@@ -35,6 +35,7 @@ internal suspend fun AppModel.readSpaces(accounts: List<Account>): SpacesRead =
  */
 internal fun AppModel.everyListingsRescoped(keys: Set<ListingKey>) {
     for (key in keys) everyPerAccount.remove(key.mailbox)
+    _state.value.openGroup?.let { if (it.key in keys) closeSenderGroup(it.key) }
     _state.update { state -> if (state.selection?.key?.let { it in keys } == true) state.copy(selection = null) else state }
     work.launch { for (key in keys) showEvery(key.mailbox) }
 }
@@ -179,6 +180,9 @@ internal fun AppModel.landInSpace(on: String? = null) {
             showsEveryAccount = every,
             split = split?.takeIf { kept -> account != null && kept in it.splits(account) },
             selection = null,
+            openGroup = null,
+            groupAsk = null,
+            groupNeedsAccess = null,
             spaceLandings = it.spaceLandings + 1,
         )
     }

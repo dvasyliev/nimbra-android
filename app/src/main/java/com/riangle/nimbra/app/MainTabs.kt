@@ -69,6 +69,7 @@ import com.riangle.nimbra.features.spaces.foldsSpaces
 import com.riangle.nimbra.features.spaces.rememberSpacesBarState
 import com.riangle.nimbra.features.templates.TemplatesScreen
 import com.riangle.nimbra.features.thread.ThreadScreen
+import com.riangle.nimbra.model.closeSenderGroup
 import com.riangle.nimbra.model.AddAccountStart
 import com.riangle.nimbra.model.AppModel
 import com.riangle.nimbra.model.AppState
@@ -203,6 +204,8 @@ fun MainTabs(model: AppModel, state: AppState) {
         val notified = state.notifications.notifiedThread ?: return@LaunchedEffect
         if (tab != AppTab.Inbox) select(nav, AppTab.Inbox, tab, reselections)
         nav.popBackStack(InboxRoute, inclusive = false)
+        // Back from it goes to the inbox, not to a group left open.
+        model.state.value.openGroup?.let { model.closeSenderGroup(it.key) }
         nav.navigate(InboxThreadRoute(notified.accountId, notified.threadId))
         model.notifiedThreadShown()
     }
@@ -366,7 +369,11 @@ fun MainTabs(model: AppModel, state: AppState) {
             exit = slideOutVertically(tween(350)) { it * 2 } + fadeOut(tween(250)),
         ) {
             val tabs = AppTab.entries.map { TabBarItem(it.icon, stringResource(it.title)) }
-            val onSelect: (Int) -> Unit = { index -> select(nav, AppTab.entries[index], tab, reselections) }
+            val onSelect: (Int) -> Unit = { index ->
+                // The open tab tapped again goes back to its top: out of an open group too.
+                if (index == tab.ordinal) model.state.value.openGroup?.let { model.closeSenderGroup(it.key) }
+                select(nav, AppTab.entries[index], tab, reselections)
+            }
             val place = Modifier.navigationBarsPadding().padding(bottom = TabBarMeasures.bottomGap)
             // Without Spaces (the first is made in Settings) the bar is the tabs and Compose alone.
             if (state.spaces.isEmpty()) {

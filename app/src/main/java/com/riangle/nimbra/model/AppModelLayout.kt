@@ -37,7 +37,13 @@ fun AppState.threadKeys(choice: ListChoice): List<ThreadKey> {
         is ListChoice.Listing -> choice.key
         is ListChoice.Gatekeeper, is ListChoice.Scheduled, ListChoice.Templates -> null
     }
-    return threads(choice).map { ThreadKey(it.accountId ?: listing?.accountId.orEmpty(), it.id) }
+    fun key(row: ThreadRow) = ThreadKey(row.accountId ?: listing?.accountId.orEmpty(), row.id)
+    if (listing == null || !groupsBySender) return threads(choice).map(::key)
+    // An open group lists its own; elsewhere a group's row is not a thread to show.
+    val open = openGroup?.takeIf { it.key == listing }
+        ?: return entries(listing, threads(choice)).filterIsInstance<ListEntry.Conversation>().map { key(it.thread) }
+    val members = members(open.sender, listing).ifEmpty { threads(choice).filter { it.senderAddress.equals(open.sender, ignoreCase = true) } }
+    return members.map(::key)
 }
 
 /** Whether the list has nothing to show yet: no threads, and its first page still coming. */
@@ -94,7 +100,9 @@ fun AppState.mailIsInFront(isSearching: Boolean): Boolean =
 /** Every unread thread a list column shows marked read (the list bar's More, Mark all as read). */
 fun AppModel.markAllRead(choice: ListChoice) {
     val state = _state.value
-    val unread = state.threadKeys(choice).filter { state.thread(it)?.unread == true }
+    // The list's threads, those a group's row stands for too.
+    val account = if (choice == ListChoice.Inbox) state.inboxKey?.accountId else (choice as? ListChoice.Listing)?.key?.accountId
+    val unread = state.threads(choice).filter { it.unread }.map { ThreadKey(it.accountId ?: account.orEmpty(), it.id) }
     work.launch { for (key in unread) markRead(key) }
 }
 
