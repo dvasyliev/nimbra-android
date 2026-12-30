@@ -181,6 +181,7 @@ internal fun AppModel.landInSpace(on: String? = null) {
             split = split?.takeIf { kept -> account != null && kept in it.splits(account) },
             selection = null,
             openGroup = null,
+            openGroupRows = emptyList(),
             groupAsk = null,
             groupNeedsAccess = null,
             spaceLandings = it.spaceLandings + 1,

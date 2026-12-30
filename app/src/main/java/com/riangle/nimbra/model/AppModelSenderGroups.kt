@@ -76,7 +76,12 @@ fun AppState.hasOlderMail(ref: SenderGroupRef): Boolean {
     return ref !in wholeGroups && accountsToAsk(ref.key).isNotEmpty()
 }
 
-fun AppModel.openSenderGroup(ref: SenderGroupRef) = _state.update { it.copy(openGroup = ref) }
+fun AppModel.openSenderGroup(ref: SenderGroupRef) = _state.update { it.copy(openGroup = ref, openGroupRows = emptyList()) }
+
+/** What the open group of [ref] lists now. */
+fun AppModel.keepGroupRows(ref: SenderGroupRef, rows: List<ThreadRow>) = _state.update {
+    if (it.openGroup != ref) it else it.copy(openGroupRows = rows)
+}
 
 /** Back in the list: a search still under way no longer counts. */
 fun AppModel.closeSenderGroup(key: ListingKey) {
@@ -84,6 +89,7 @@ fun AppModel.closeSenderGroup(key: ListingKey) {
     _state.update { state ->
         state.copy(
             openGroup = null,
+            openGroupRows = emptyList(),
             selection = state.selection?.takeIf { it.sender == null },
         )
     }
@@ -220,5 +226,5 @@ internal fun AppModel.leaveFound(ids: Set<ThreadKey>, picks: (ListingKey) -> Boo
 /** Nothing of the groups stays: the rows changed kind, the accounts or what is kept did. */
 internal fun AppState.withoutSenderGroups(): AppState {
     grouper?.forget()
-    return copy(openGroup = null, groupSearches = emptyMap(), wholeGroups = emptySet(), groupAsk = null, groupNeedsAccess = null)
+    return copy(openGroup = null, openGroupRows = emptyList(), groupSearches = emptyMap(), wholeGroups = emptySet(), groupAsk = null, groupNeedsAccess = null)
 }

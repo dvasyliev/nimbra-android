@@ -249,6 +249,8 @@ data class AppState(
     val grouper: SenderGrouper? = null,
     /** The group on screen. */
     val openGroup: SenderGroupRef? = null,
+    /** The rows the open group last listed: one left stays among them, for the screen and selecting. */
+    val openGroupRows: List<ThreadRow> = emptyList(),
     /** What open groups found beyond their lists, and those whose sender has nothing older. */
     val groupSearches: Map<SenderGroupRef, SenderGroupSearch> = emptyMap(),
     val wholeGroups: Set<SenderGroupRef> = emptySet(),

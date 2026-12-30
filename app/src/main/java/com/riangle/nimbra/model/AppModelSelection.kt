@@ -21,7 +21,7 @@ fun AppState.isSelecting(key: ListingKey?): Boolean = key != null && selection?.
  */
 fun AppState.selectableThreads(key: ListingKey): List<Pair<ThreadKey, ThreadRow>> {
     val sender = selection?.takeIf { it.key == key }?.sender
-    val shown = if (sender != null) members(sender, key)
+    val shown = if (sender != null) members(sender, key, openGroupRows)
     else entries(key).filterIsInstance<ListEntry.Conversation>().map { it.thread }
     return shown.map { ThreadKey(it.accountId ?: key.accountId, it.id) to it }
 }
@@ -101,15 +101,19 @@ suspend fun AppModel.selectAll() {
     val key = selection.key
     var picked = pickAll(key)
     if (selection.sender != null) return selectAllOfSender(SenderGroupRef(key, selection.sender), picked)
+    val asked = mutableSetOf(_state.value.listings[key]?.nextPage)
     while (picked < SELECT_ALL_MOST && _state.value.listings[key]?.nextPage != null) {
+        val loaded = _state.value.listings[key]?.threads.orEmpty().size
         loadMoreListing(key)
         // Changed meanwhile: what the person did since wins.
         val now = _state.value.selection
         if (now?.key != key || now.ids.size != picked) return
-        val before = picked
         picked = pickAll(key)
-        // Nothing more came (offline, or the page failed): stop rather than ask again.
-        if (picked == before) break
+        // No mail and no new page (offline, or it failed): stop rather than ask again. A page
+        // may add no row to pick, all of it in groups.
+        val listing = _state.value.listings[key]
+        val isNewPage = listing?.nextPage?.let(asked::add) == true
+        if (listing?.threads.orEmpty().size <= loaded && !isNewPage) break
     }
     if (picked >= SELECT_ALL_MOST) show(Toast(Toast.What.SelectedFirst(SELECT_ALL_MOST)))
 }

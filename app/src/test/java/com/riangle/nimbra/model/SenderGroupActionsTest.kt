@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.riangle.nimbra.core.NimbraException
+import com.riangle.nimbra.core.ThreadAction
 
 /**
  * What an open group and a group's menu do with the conversations: Select all while older mail
@@ -126,6 +127,69 @@ class SenderGroupActionsTest {
         held.complete()
         loading.join()
         assertFalse(model.state.value.groupSearches.getValue(ref).isLoading)
+    }
+
+    // One conversation left
+
+    @Test
+    fun theOneLeftInAnOpenGroupCanBeSelected() = runTest {
+        val (model, engine) = started()
+        model.openSenderGroup(ref)
+        val shown = members(model)
+        // As the open group does with what it lists.
+        model.keepGroupRows(ref, shown)
+        model.markDone(ThreadKey("g1", "s2"))
+        val left = model.state.value.members(shop, inbox, shown)
+        assertEquals(listOf("s1"), ids(left))
+        model.keepGroupRows(ref, left)
+        model.beginSelecting(inbox, ThreadKey("g1", "s1"), shop)
+        assertEquals(listOf("s1"), ids(model.state.value.selectedThreads.map { it.second }))
+        model.deselectAll()
+        model.selectAll()
+        assertEquals(listOf("s1"), ids(model.state.value.selectedThreads.map { it.second }))
+        assertTrue(model.state.value.isAllSelected)
+        model.actOnSelection(BulkAction.Apply(ThreadAction.MARK_READ))
+        assertEquals(listOf("applyMany s1 MARK_READ"), calls(engine, "applyMany"))
+    }
+
+    // Select all in the grouped list
+
+    /** The Inbox's page "2" holds only the shop's conversations, which its group takes. */
+    private fun TestScope.selectingPastAFoldedPage(third: ThreadPage): Pair<AppModel, FakeEngine> {
+        val (model, engine) = started(next = "2")
+        engine.morePages["2"] = ThreadPage(listOf(from("s0", 15)), "3")
+        engine.morePages["3"] = third
+        model.beginSelecting(inbox)
+        return model to engine
+    }
+
+    private fun selected(model: AppModel) = ids(model.state.value.selectedThreads.map { it.second })
+
+    @Test
+    fun selectAllGoesOnPastAPageThatFoldsIntoAGroup() = runTest {
+        val friend = from("b", 5, "eve@example.com")
+        val (model, engine) = selectingPastAFoldedPage(third = ThreadPage(listOf(friend), null))
+        model.selectAll()
+        assertEquals(listOf("a", "b"), selected(model))
+        assertEquals(listOf("loadMore g1 inbox 2", "loadMore g1 inbox 3"), calls(engine, "loadMore"))
+    }
+
+    /** The same page again and again brings nothing: no more asking. */
+    @Test(timeout = 60_000)
+    fun selectAllStopsAtAPageThatBringsNothingNew() = runTest {
+        val (model, engine) = selectingPastAFoldedPage(third = ThreadPage(listOf(from("s0", 15)), "2"))
+        model.selectAll()
+        assertEquals(listOf("a"), selected(model))
+        assertTrue(calls(engine, "loadMore").size <= 3)
+    }
+
+    @Test
+    fun selectAllStopsWhenTheNextPageFails() = runTest {
+        val (model, engine) = selectingPastAFoldedPage(third = ThreadPage(emptyList(), null))
+        engine.failing["loadMore"] = NimbraException.Offline()
+        model.selectAll()
+        assertEquals(listOf("a"), selected(model))
+        assertEquals(1, calls(engine, "loadMore").size)
     }
 
     // The group's menu

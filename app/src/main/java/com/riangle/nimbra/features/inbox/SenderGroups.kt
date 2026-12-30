@@ -88,6 +88,7 @@ import com.riangle.nimbra.model.groupPerson
 import com.riangle.nimbra.model.hasOlderMail
 import com.riangle.nimbra.model.isInboxLike
 import com.riangle.nimbra.model.isSelecting
+import com.riangle.nimbra.model.keepGroupRows
 import com.riangle.nimbra.model.keys
 import com.riangle.nimbra.model.labelColor
 import com.riangle.nimbra.model.labelNames
@@ -299,15 +300,14 @@ fun SenderGroupScreen(
     val colors = NimbraTheme.colors
     val model = swipes.model
     val key = ref.key
-    val previous = remember(ref) { mutableStateOf(emptyList<ThreadRow>()) }
-    val listed = state.members(ref.sender, key, previous.value)
+    val listed = state.members(ref.sender, key, state.openGroupRows)
     val more = state.hasOlderMail(ref)
     val search = state.groupSearches[ref]
     // Offline, or every account resting: nothing more is coming by itself.
     val stalled = search != null && !search.isLoading && search.next == null
     var hasListed by remember(ref) { mutableStateOf(false) }
     SideEffect {
-        previous.value = listed
+        model.keepGroupRows(ref, listed)
         if (listed.isNotEmpty()) hasListed = true
     }
     LaunchedEffect(listed.isEmpty(), more, stalled, hasListed) {

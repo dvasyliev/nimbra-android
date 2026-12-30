@@ -82,6 +82,8 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
     val cached = mutableMapOf<ListingKey, List<ThreadRow>>()
     val pages = mutableMapOf<ListingKey, ThreadPage>()
     val more = mutableMapOf<ListingKey, ThreadPage>()
+    /** What `loadMore` answers for one page token, over [more]. */
+    val morePages = mutableMapOf<String, ThreadPage>()
     var allInboxRows = listOf<ThreadRow>()
     val every = mutableMapOf<Mailbox, List<ThreadRow>>()
     /** Calls that throw, by name. */
@@ -309,7 +311,7 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
 
     override fun loadMore(accountId: String, mailbox: Mailbox, page: String): ThreadPage {
         called("loadMore", accountId, mailbox.routeId, page)
-        return more[ListingKey(accountId, mailbox)] ?: ThreadPage(emptyList(), null)
+        return morePages[page] ?: more[ListingKey(accountId, mailbox)] ?: ThreadPage(emptyList(), null)
     }
 
     override fun cachedCounts(accountId: String): List<LabelCount> {
