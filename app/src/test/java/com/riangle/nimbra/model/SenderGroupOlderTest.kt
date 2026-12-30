@@ -231,4 +231,92 @@ class SenderGroupOlderTest {
         model.undoToast()
         assertTrue(model.state.value.groupSearches.isEmpty())
     }
+
+    // Beside the list (a tablet, an unfolded phone)
+
+    private fun key(id: String) = ThreadKey("g1", id)
+
+    /** The thread column's previous and next. */
+    private fun around(model: AppModel, id: String) = neighbours(model.state.value.threadKeys(ListChoice.Inbox, key(id)), key(id))
+
+    /** The conversation beside the list once [act] changed it. */
+    private suspend fun beside(model: AppModel, id: String, act: suspend () -> Unit): ThreadKey? {
+        val before = model.state.value.threadKeys(ListChoice.Inbox, key(id))
+        val older = model.state.value.isOlder(key(id), ListChoice.Inbox)
+        act()
+        return model.selectionBeside(ListChoice.Inbox, before, key(id), older)
+    }
+
+    @Test
+    fun theNextAndThePreviousAreTheOpenGroups() = runTest {
+        val (model, _) = opened()
+        assertEquals(null to key("s1"), around(model, "s2"))
+        assertEquals(key("s1") to key("o2"), around(model, "o1"))
+        // Not of the group, its list's go on.
+        assertEquals(null to null, around(model, "a"))
+    }
+
+    @Test
+    fun afterDoneInAGroupComesTheGroupsNext() = runTest {
+        for (act in listOf<suspend (AppModel) -> Unit>({ it.markDoneFromThread(o1) }, { it.snooze(o1, 1) }, { it.move(o1, travel) })) {
+            val (model, _) = opened()
+            assertEquals(key("o2"), beside(model, "o1") { act(model) })
+        }
+        val (model, _) = opened()
+        assertEquals(o1, beside(model, "s1") { model.markDoneFromThread(key("s1")) })
+    }
+
+    @Test
+    fun inTheGroupedListTheNextHasARowOfItsOwn() = runTest {
+        val (model, base) = opened()
+        model.closeSenderGroup(inbox)
+        val rows = listOf(from("b", 50, "eve@example.com"), from("s2", 40), from("a", 30, "ben@example.com"), from("s1", 20), from("c", 4, "ada@example.com"))
+        base.cached[inbox] = rows
+        base.pages[inbox] = ThreadPage(rows, null)
+        model.refresh(inbox)
+        assertEquals(key("b") to key("a"), around(model, "s1"))
+        assertEquals(key("b") to key("c"), around(model, "a"))
+        assertEquals(key("a"), beside(model, "s1") { model.markDoneFromThread(key("s1")) })
+    }
+
+    @Test
+    fun theOneBesideStaysAsItJoinsAGroup() = runTest {
+        val (model, base) = opened()
+        val rows = listOf(from("a2", 60, "ben@example.com"), from("s2", 40), from("a", 30, "ben@example.com"), from("s1", 20))
+        val stays = beside(model, "a") {
+            model.closeSenderGroup(inbox)
+            base.cached[inbox] = rows
+            base.pages[inbox] = ThreadPage(rows, null)
+            model.refresh(inbox)
+        }
+        assertEquals(2, model.state.value.entries(inbox).size)
+        assertEquals(key("a"), stays)
+    }
+
+    @Test
+    fun anOlderOneBesideStaysAfterItsGroupIsClosed() = runTest {
+        val (model, base) = opened()
+        base.failing["readThread"] = NimbraException.Offline()
+        val stays = beside(model, "o1") {
+            model.loadMessages(o1)
+            model.closeSenderGroup(inbox)
+            assertEquals(o1, beside(model, "o1") {})
+            // A mail check forgets what the closed group found.
+            model.forgetFoundMail(inbox)
+        }
+        assertEquals(o1, stays)
+        assertEquals("o1", model.state.value.thread(o1)?.id)
+    }
+
+    @Test
+    fun oneThatIsNoLongerListedStillGivesWay() = runTest {
+        val (model, base) = opened()
+        val rows = listOf(from("s2", 40), from("s1", 20))
+        val next = beside(model, "a") {
+            base.cached[inbox] = rows
+            base.pages[inbox] = ThreadPage(rows, null)
+            model.refresh(inbox)
+        }
+        assertFalse(next == key("a"))
+    }
 }
