@@ -32,6 +32,10 @@ fun AppState.shownThreads(key: ListingKey): List<ThreadRow> {
 private fun AppState.foundMail(key: ListingKey): List<ThreadRow> =
     groupSearches.entries.filter { it.key.key == key }.flatMap { it.value.found }
 
+/** The thread as each group's search has it. */
+internal fun AppState.foundCopies(key: ThreadKey): Map<SenderGroupRef, ThreadRow> =
+    groupSearches.mapNotNull { (ref, search) -> search.found.firstOrNull { it.isThread(key, ref.key) }?.let { ref to it } }.toMap()
+
 /** The groups of [threads], as [key] lists them. */
 fun AppState.senderGroups(key: ListingKey, threads: List<ThreadRow> = shownThreads(key)): List<SenderThreads> {
     if (!groupsBySender) return emptyList()
