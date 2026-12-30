@@ -411,9 +411,11 @@ fun AppState.canReportSpam(key: ThreadKey): Boolean {
 internal fun ThreadRow.isThread(key: ThreadKey, listing: ListingKey?): Boolean =
     id == key.threadId && (accountId ?: listing?.accountId) == key.accountId
 
-/** The listings that have the thread. */
-internal fun AppState.listingsOf(key: ThreadKey): List<ListingKey> =
-    listings.filter { (listing, value) -> value.threads.any { it.isThread(key, listing) } }.map { it.key }
+/** The lists the thread is shown in: those that have it, and those where a sender's group found it. */
+internal fun AppState.listingsOf(key: ThreadKey): List<ListingKey> {
+    val listed = listings.filter { (listing, value) -> value.threads.any { it.isThread(key, listing) } }.keys
+    return (listed + foundCopies(key).keys.map { it.key }).toList()
+}
 
 /** Whether the thread is listed in an inbox (its account's, a split category, or every account's). */
 fun AppState.isListedInInbox(key: ThreadKey): Boolean = listingsOf(key).any { actsAs(it).isInboxLike }
@@ -456,8 +458,9 @@ suspend fun AppModel.moveToInbox(key: ThreadKey): Removal? {
         else -> ThreadAction.MOVE_TO_INBOX
     }
     val leaves = from.takeIf { it == Mailbox.Trash || it == Mailbox.Spam || it == Mailbox.Done }
+    fun isLeft(listing: ListingKey) = listing.accountId == key.accountId && state.actsAs(listing) == leaves
     val places = state.listings.mapNotNull { (listing, value) ->
-        if (listing.accountId != key.accountId || state.actsAs(listing) != leaves) return@mapNotNull null
+        if (!isLeft(listing)) return@mapNotNull null
         val index = value.threads.indexOfFirst { it.isThread(key, listing) }
         if (index < 0) null else Removal.Place(listing, index, value.threads[index])
     }
@@ -470,7 +473,7 @@ suspend fun AppModel.moveToInbox(key: ThreadKey): Removal? {
             listings + (place.listing to listing.copy(threads = listing.threads.filterNot { it.isThread(key, place.listing) }))
         })
     }
-    noteLeft(key, places.map { it.listing })
+    noteLeft(key, places.map { it.listing } + leaveFound(setOf(key), ::isLeft)[key].orEmpty())
     val outcome = engine(key.accountId, report = true) { it.moveToInbox(key.accountId, key.threadId, from) }
     when (outcome) {
         null -> {
