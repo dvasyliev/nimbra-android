@@ -36,6 +36,17 @@ private fun AppState.foundMail(key: ListingKey): List<ThreadRow> =
 internal fun AppState.foundCopies(key: ThreadKey): Map<SenderGroupRef, ThreadRow> =
     groupSearches.mapNotNull { (ref, search) -> search.found.firstOrNull { it.isThread(key, ref.key) }?.let { ref to it } }.toMap()
 
+/**
+ * Back in the groups that found it, as it was. Only the thread: a search may have gone on
+ * meanwhile, and one forgotten since stays so.
+ */
+internal fun AppState.givingBack(key: ThreadKey, copies: Map<SenderGroupRef, ThreadRow>): AppState =
+    copy(groupSearches = groupSearches.mapValues { (ref, search) ->
+        val row = copies[ref] ?: return@mapValues search
+        val at = search.found.indexOfFirst { it.isThread(key, ref.key) }
+        search.copy(found = if (at < 0) search.found + row else search.found.toMutableList().apply { set(at, row) })
+    })
+
 /** The groups of [threads], as [key] lists them. */
 fun AppState.senderGroups(key: ListingKey, threads: List<ThreadRow> = shownThreads(key)): List<SenderThreads> {
     if (!groupsBySender) return emptyList()

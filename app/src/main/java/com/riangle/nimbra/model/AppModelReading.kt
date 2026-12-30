@@ -385,6 +385,8 @@ data class Removal(
     val places: List<Place>,
     /** It waited for an answer in Gatekeeper: back, it does again once looked up. */
     val waited: Boolean = false,
+    /** The groups whose search had it. */
+    val found: Map<SenderGroupRef, ThreadRow> = emptyMap(),
 ) {
     data class Place(val listing: ListingKey, val index: Int, val row: ThreadRow)
 }
@@ -464,6 +466,7 @@ suspend fun AppModel.moveToInbox(key: ThreadKey): Removal? {
         val index = value.threads.indexOfFirst { it.isThread(key, listing) }
         if (index < 0) null else Removal.Place(listing, index, value.threads[index])
     }
+    val found = state.foundCopies(key).filterKeys { isLeft(it.key) }
     val before = state.listings
     // Back in the inbox: no longer kept out of it, only out of where it now left.
     forgetLeft(key)
@@ -477,7 +480,7 @@ suspend fun AppModel.moveToInbox(key: ThreadKey): Removal? {
     val outcome = engine(key.accountId, report = true) { it.moveToInbox(key.accountId, key.threadId, from) }
     when (outcome) {
         null -> {
-            _state.update { it.copy(listings = before) }
+            _state.update { it.givingBack(key, found).copy(listings = before) }
             forgetLeft(key)
             return null
         }
@@ -487,7 +490,7 @@ suspend fun AppModel.moveToInbox(key: ThreadKey): Removal? {
     }
     if (outcome == ActionOutcome.DONE) loadCachedCounts(key.accountId)
     val inverse = functions.undoAction(action) ?: return null
-    val removal = Removal(key, inverse, places)
+    val removal = Removal(key, inverse, places, found = found)
     show(Toast(if (from == Mailbox.Trash) Toast.What.Restored else Toast.What.MovedToInbox)) { undo(removal) }
     return removal
 }
@@ -502,9 +505,10 @@ private suspend fun AppModel.removeUndoably(key: ThreadKey, action: ThreadAction
         if (index < 0) null else Removal.Place(listing, index, value.threads[index])
     }
     val waited = _state.value.waitingRow(key) != null
+    val found = _state.value.foundCopies(key)
     act(key, action, removes = true) ?: return null
     val inverse = functions.undoAction(action) ?: return null
-    val removal = Removal(key, inverse, places, waited)
+    val removal = Removal(key, inverse, places, waited, found)
     show(Toast(what)) { undo(removal) }
     return removal
 }
@@ -517,7 +521,7 @@ suspend fun AppModel.undo(removal: Removal) {
     // Back where it was: no longer kept out of there, whatever the inverse is (AppModelLeft).
     forgetLeft(removal.key)
     _state.update { state ->
-        state.copy(listings = removal.places.fold(state.listings) { listings, place ->
+        state.givingBack(removal.key, removal.found).copy(listings = removal.places.fold(state.listings) { listings, place ->
             val listing = listings[place.listing] ?: return@fold listings
             if (listing.threads.any { it.isThread(removal.key, place.listing) }) return@fold listings
             val threads = listing.threads.toMutableList().apply { add(minOf(place.index, size), place.row) }

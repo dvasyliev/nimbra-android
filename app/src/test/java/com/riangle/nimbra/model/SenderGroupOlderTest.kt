@@ -3,6 +3,7 @@ package com.riangle.nimbra.model
 import com.riangle.nimbra.core.Label
 import com.riangle.nimbra.core.Mailbox
 import com.riangle.nimbra.core.MessageBin
+import com.riangle.nimbra.core.NimbraException
 import com.riangle.nimbra.core.SharedPlace
 import com.riangle.nimbra.core.SharedRole
 import com.riangle.nimbra.core.ThreadPage
@@ -10,6 +11,7 @@ import com.riangle.nimbra.core.ThreadRow
 import com.riangle.nimbra.model.FakeEngine.Companion.gmail
 import com.riangle.nimbra.model.FakeEngine.Companion.model
 import com.riangle.nimbra.model.FakeEngine.Companion.row
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,13 +36,17 @@ class SenderGroupOlderTest {
      * The shop's group open in [mailbox]: "s2" and "s1" of its list, "o1" and "o2" older ones,
      * and "a" from a friend beside it.
      */
-    private suspend fun TestScope.opened(mailbox: Mailbox = Mailbox.Inbox, shared: List<SharedFolder> = emptyList()): Pair<AppModel, FakeEngine> {
+    private suspend fun TestScope.opened(
+        mailbox: Mailbox = Mailbox.Inbox,
+        shared: List<SharedFolder> = emptyList(),
+        labels: List<String> = listOf("INBOX"),
+    ): Pair<AppModel, FakeEngine> {
         val base = FakeEngine(listOf(gmail))
         val rows = listOf(from("s2", 40), from("a", 30, "ben@example.com"), from("s1", 20))
         val key = ListingKey("g1", mailbox)
         base.cached[key] = rows
         base.pages[key] = ThreadPage(rows, "2")
-        base.senderPages["g1 first"] = ThreadPage(listOf(from("o1", 10), from("o2", 5)), null)
+        base.senderPages["g1 first"] = ThreadPage(listOf(from("o1", 10), from("o2", 5)).map { it.copy(labels = labels) }, null)
         base.prefs = base.prefs.copy(groupBySender = true, doneAfterAnswer = true)
         engine = AreaEngine(base)
         val model = model(engine, this).also { it.start() }
@@ -137,5 +143,92 @@ class SenderGroupOlderTest {
         trash.moveToInbox(o1)
         assertEquals(listOf("moveToInbox o1 trash"), calls(trashEngine, "moveToInbox"))
         assertEquals(listOf("s2", "s1", "o2"), members(trash, Mailbox.Label("s-trash")))
+    }
+
+    // Back in its group
+
+    private fun search(model: AppModel, mailbox: Mailbox = Mailbox.Inbox) =
+        model.state.value.groupSearches.getValue(SenderGroupRef(ListingKey("g1", mailbox), shop))
+
+    /** A page of the group's older mail asked for meanwhile. */
+    private fun loading(model: AppModel, mailbox: Mailbox) = model._state.update { state ->
+        val ref = SenderGroupRef(ListingKey("g1", mailbox), shop)
+        state.copy(groupSearches = state.groupSearches + (ref to state.groupSearches.getValue(ref).copy(step = 7, token = 99)))
+    }
+
+    @Test
+    fun aRefusedActionGivesTheOlderOneBackToItsGroup() = runTest {
+        class Case(val name: String, val call: String, val mailbox: Mailbox = Mailbox.Inbox, val error: NimbraException = NimbraException.Offline(), val act: suspend (AppModel) -> Unit)
+        val cases = listOf(
+            Case("done", "apply") { it.markDoneFromThread(o1) },
+            Case("star", "apply") { it.toggleStar(o1) },
+            Case("move", "moveToLabel") { it.move(o1, travel) },
+            Case("label on", "relabel") { it.toggleLabel(travel, o1) },
+            Case("label off", "relabel", Mailbox.Label("L1")) { it.toggleLabel(travel, o1) },
+            Case("snooze", "snooze") { it.snooze(o1, 1) },
+            Case("block", "blockSender") { it.blockSender(o1) },
+            Case("delete forever", "delete", Mailbox.Trash) { it.deleteForever(o1) },
+            Case("no full access", "delete", Mailbox.Trash, NimbraException.NeedsFullAccess()) { it.deleteForever(o1) },
+            Case("move to inbox", "moveToInbox", Mailbox.Trash) { it.moveToInbox(o1) },
+        )
+        for (case in cases) {
+            val (model, base) = opened(case.mailbox, labels = if (case.name == "label off") listOf("L1") else listOf("INBOX"))
+            base.fail(case.call, case.error)
+            engine.fail(case.call, case.error)
+            // The search goes on while the engine is asked.
+            engine.onFail = { loading(model, case.mailbox) }
+            base.onFail = engine.onFail
+            val row = search(model, case.mailbox).found.first { it.id == "o1" }
+            case.act(model)
+            assertEquals(case.name, listOf("s2", "s1", "o1", "o2"), members(model, case.mailbox))
+            assertEquals(case.name, row, search(model, case.mailbox).found.first { it.id == "o1" })
+            assertEquals(case.name, 7 to 99L, search(model, case.mailbox).let { it.step to it.token })
+            assertTrue(case.name, model.left.none { it.thread == o1 })
+        }
+    }
+
+    @Test
+    fun anOlderOneUnlabelledLeavesTheLabelsGroup() = runTest {
+        val label = Mailbox.Label("L1")
+        val (model, _) = opened(label, labels = listOf("L1"))
+        model.toggleLabel(travel, o1)
+        assertEquals(listOf("s2", "s1", "o2"), members(model, label))
+        // The server may still list it for a while.
+        model.loadOlderMail(SenderGroupRef(ListingKey("g1", label), shop))
+        assertEquals(listOf("s2", "s1", "o2"), members(model, label))
+        // Labelled again, it is listed as the server brings it.
+        model.toggleLabel(travel, o1)
+        assertTrue(model.left.none { it.thread == o1 })
+    }
+
+    @Test
+    fun undoGivesTheOlderOneBackToItsGroup() = runTest {
+        val undoable = listOf<Pair<Mailbox, suspend (AppModel) -> Unit>>(
+            Mailbox.Inbox to { it.markDoneFromThread(o1) },
+            Mailbox.Inbox to { it.trash(o1) },
+            Mailbox.Inbox to { it.reportSpam(o1) },
+            Mailbox.Inbox to { it.snooze(o1, 1) },
+            Mailbox.Trash to { it.moveToInbox(o1) },
+        )
+        for ((index, case) in undoable.withIndex()) {
+            val (mailbox, act) = case
+            val (model, _) = opened(mailbox)
+            act(model)
+            assertEquals("$index", listOf("s2", "s1", "o2"), members(model, mailbox))
+            loading(model, mailbox)
+            model.undoToast()
+            assertEquals("$index", listOf("s2", "s1", "o1", "o2"), members(model, mailbox))
+            assertEquals("$index", 7 to 99L, search(model, mailbox).let { it.step to it.token })
+        }
+    }
+
+    @Test
+    fun undoOpensNoSearchForgottenSince() = runTest {
+        val (model, _) = opened()
+        model.markDoneFromThread(o1)
+        model.closeSenderGroup(inbox)
+        model.forgetFoundMail(inbox)
+        model.undoToast()
+        assertTrue(model.state.value.groupSearches.isEmpty())
     }
 }
