@@ -1,6 +1,5 @@
 package com.riangle.nimbra.features.inbox
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
