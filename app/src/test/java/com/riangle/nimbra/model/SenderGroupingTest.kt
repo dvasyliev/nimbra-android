@@ -294,4 +294,20 @@ class SenderGroupingTest {
         model.selectAll()
         assertEquals(4, model.state.value.selection?.ids?.size)
     }
+
+    /** Under the Unread filter an older one goes once read, as the list's own do. */
+    @Test
+    fun theLastOneOfAnUnreadGroupGoesOnceRead() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = ThreadPage(listOf(from("o1", 10, unread = true)), null)
+        model.setInboxFilter(InboxFilter.Unread)
+        open(model)
+        var listed = members(model)
+        assertEquals(listOf("s2", "o1"), ids(listed))
+        for (id in listOf("s2", "o1")) {
+            model.markRead(ThreadKey("g1", id))
+            listed = members(model, listed)
+        }
+        assertEquals(emptyList<String>(), ids(listed))
+    }
 }

@@ -65,7 +65,8 @@ fun AppState.members(sender: String, key: ListingKey, previous: List<ThreadRow> 
     val shown = shownThreads(key)
     senderGroups(key, shown).firstOrNull { it.sender == sender }?.let { return it.threads }
     fun at(row: ThreadRow) = ThreadKey(row.accountId ?: key.accountId, row.id)
-    val current = (shown + foundMail(key)).asReversed().associateBy(::at)
+    val older = foundMail(key).let { if (key == inboxKey) inboxFilter.apply(it) else it }
+    val current = (shown + older).asReversed().associateBy(::at)
     return previous.mapNotNull { current[at(it)] }
 }
 
@@ -112,17 +113,34 @@ fun AppModel.closeSenderGroup(key: ListingKey) {
     updateSearch(ref) { it.copy(token = ++groupTokens, isLoading = false) }
 }
 
+/** The Inbox lists another inbox than [before] now: a group left open in that one closes. */
+internal fun AppModel.closeGroupOfInboxLeft(before: ListingKey?) {
+    if (before != null && before != _state.value.inboxKey) closeSenderGroup(before)
+}
+
 private fun AppModel.updateSearch(ref: SenderGroupRef, change: (SenderGroupSearch) -> SenderGroupSearch) = _state.update { state ->
     val search = state.groupSearches[ref] ?: return@update state
     state.copy(groupSearches = state.groupSearches + (ref to change(search)))
 }
 
-/** A mail check of [key]: what closed groups found goes, except what a question names. */
+/** A mail check of [key]: what closed groups found goes, except what a question or a sign-in is for. */
 internal fun AppModel.forgetFoundMail(key: ListingKey) = _state.update { state ->
-    val used = listOf(state.openGroup, state.groupAsk?.ref, state.groupNeedsAccess?.ref, state.groupMove?.ref)
+    val used = listOf(state.openGroup, state.groupAsk?.ref, state.groupNeedsAccess?.ref, state.groupMove?.ref, groupSigningIn)
     fun kept(ref: SenderGroupRef) = ref.key != key || ref in used
     if (state.groupSearches.keys.all(::kept) && state.wholeGroups.all(::kept)) return@update state
     state.copy(groupSearches = state.groupSearches.filterKeys(::kept), wholeGroups = state.wholeGroups.filter(::kept).toSet())
+}
+
+/** Accounts [joined] every account's lists: a group there may have older mail of theirs too. */
+internal fun AppState.askingToo(joined: Set<String>): AppState {
+    if (joined.isEmpty()) return this
+    return copy(
+        groupSearches = groupSearches.mapValues { (ref, search) ->
+            val asked = if (ref.key.isEveryAccount) accountsWith(ref.key.mailbox).filter { it in joined } else emptyList()
+            if (asked.isEmpty()) search else search.copy(ask = search.ask + asked.map { SenderPage(it) }, step = search.step + 1)
+        },
+        wholeGroups = wholeGroups.filterNot { it.key.isEveryAccount }.toSet(),
+    )
 }
 
 /** Scrolled to the end again: resting and offline accounts are asked anew. */

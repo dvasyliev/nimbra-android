@@ -534,6 +534,8 @@ class AppModel(
     internal var rowsGeneration = 0
     /** The searches for a sender's older mail started so far (AppModelSenderGroups). Main thread. */
     internal var groupTokens = 0L
+    /** The group whose Delete forever waits for a sign-in: a mail check keeps what it found. Main thread. */
+    internal var groupSigningIn: SenderGroupRef? = null
     /** How long the pause after a rate limit sleeps; a test's own. */
     internal var groupSleep: suspend (Long) -> Unit = { delay(it) }
     /** Where each account's next page starts in an every-account list of messages (AppModelMessages). Main thread. */

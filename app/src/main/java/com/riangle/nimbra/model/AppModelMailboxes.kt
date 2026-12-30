@@ -42,7 +42,9 @@ internal suspend fun AppModel.loadInbox() {
 /** Shows a split inbox category, or (null) the whole inbox. */
 fun AppModel.selectSplit(category: InboxSplit?) {
     if (category == _state.value.split) return
+    val before = _state.value.inboxKey
     _state.update { it.copy(split = category) }
+    closeGroupOfInboxLeft(before)
     showInbox()
 }
 

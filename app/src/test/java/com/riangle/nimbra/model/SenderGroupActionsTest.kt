@@ -3,6 +3,7 @@ package com.riangle.nimbra.model
 import com.riangle.nimbra.core.Mailbox
 import com.riangle.nimbra.core.ThreadPage
 import com.riangle.nimbra.core.ThreadRow
+import com.riangle.nimbra.engine.OAuthConfig
 import com.riangle.nimbra.model.FakeEngine.Companion.gmail
 import com.riangle.nimbra.model.FakeEngine.Companion.imap
 import com.riangle.nimbra.model.FakeEngine.Companion.model
@@ -305,6 +306,35 @@ class SenderGroupActionsTest {
         assertEquals(listOf("s2", "a", "s1"), listed(model, trash))
         // The one refused call, and no other.
         assertEquals(listOf("delete s2"), calls(engine, "delete"))
+    }
+
+    /** The app comes back in front, and checks for mail, before the sign-in has ended. */
+    @Test
+    fun aMailCheckDuringTheSignInKeepsTheOlderOnesToDelete() = runTest {
+        val engine = FakeEngine(listOf(gmail))
+        engine.cached[trash] = rows
+        engine.pages[trash] = ThreadPage(rows, "2")
+        engine.senderPages["g1 first"] = page("o1")
+        engine.prefs = engine.prefs.copy(groupBySender = true)
+        val google = OAuthConfig.make("123-abc.apps.googleusercontent.com", "", "com.googleusercontent.apps.123-abc")
+        val model = Fixture.app(engine, this, google).also { it.start() }
+        model.show(trash)
+        model.openSenderGroup(trashed)
+        model.loadOlderMail(trashed)
+        val all = members(model, trashed)
+        model.closeSenderGroup(trash)
+        engine.failingOnce["delete"] = NimbraException.NeedsFullAccess()
+        model.askGroup(GroupAsk.Kind.DeleteForever, trashed, all)
+        model.confirmGroup(model.state.value.groupAsk!!)
+        engine.calls.clear()
+        model.allowGroupDelete(model.state.value.groupNeedsAccess!!)
+        model.signInPageOpened()
+        model.refresh(trash)
+        model.finishSignIn("com.googleusercontent.apps.123-abc:/oauth2redirect?code=ok")
+        assertEquals(listOf("delete s2", "delete s1", "delete o1"), calls(engine, "delete"))
+        // Then the search is forgotten as any other.
+        model.refresh(trash)
+        assertNull(model.state.value.groupSearches[trashed])
     }
 
     @Test
