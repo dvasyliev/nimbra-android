@@ -164,7 +164,15 @@ fun AppModel.keepUnread(key: ThreadKey) {
 suspend fun AppModel.loadMessages(key: ThreadKey) {
     val host = host ?: return
     if (_state.value.thread(key) == null) return
-    _state.update { it.copy(unreadable = it.unreadable - key, unreadableReasons = it.unreadableReasons - key) }
+    _state.update { state ->
+        // An open group's older one stays, also once the group is closed and forgotten.
+        val older = if (state.opened[key] == null) state.foundCopies(key).values.firstOrNull() else null
+        state.copy(
+            unreadable = state.unreadable - key,
+            unreadableReasons = state.unreadableReasons - key,
+            opened = if (older == null) state.opened else state.opened + (key to OpenedThread(older)),
+        )
+    }
     // One already read stays as it is: a message's own is not kept, so offline it is still here.
     if (key.isMessage && _state.value.opened[key]?.messages?.isNotEmpty() == true) return
     val work: (MailEngine) -> MailThread = { it.threadOf(key) }
