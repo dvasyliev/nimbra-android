@@ -75,7 +75,8 @@ fun AppModel.update(key: ThreadKey, change: (ThreadRow) -> ThreadRow) = changeRo
  * (AppModelLeft).
  */
 fun AppModel.remove(key: ThreadKey) {
-    noteLeft(key, _state.value.listingsOf(key))
+    val found = leaveFound(setOf(key)) { it.isEveryAccount || it.accountId == key.accountId }[key].orEmpty()
+    noteLeft(key, _state.value.listingsOf(key) + found)
     _state.update { state -> removed(state, key) }
 }
 

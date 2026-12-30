@@ -43,6 +43,8 @@ import com.riangle.nimbra.features.mailboxes.rowMenuItems
 import com.riangle.nimbra.features.selection.SelectionHeaderRow
 import com.riangle.nimbra.features.selection.SelectsThreads
 import com.riangle.nimbra.features.selection.rowSelecting
+import com.riangle.nimbra.model.ListEntry
+import com.riangle.nimbra.model.entries
 import com.riangle.nimbra.model.AppState
 import com.riangle.nimbra.model.InboxFilter
 import com.riangle.nimbra.model.InboxSplit
@@ -100,6 +102,11 @@ fun InboxScreen(
     val listing = state.inboxListing
     val threads = listing?.threads.orEmpty()
     val shown = state.inboxFilter.apply(threads)
+    // An open group takes the list's place.
+    val group = state.openGroup?.takeIf { it.key == key }
+    if (group != null && swipes != null) return SenderGroupScreen(state, group, bottomInset, onOpen, swipes)
+    val entries = if (key == null) shown.map(ListEntry::Conversation) else state.entries(key, shown)
+    val groupRows = key?.let { senderGroupRows(state, it, entries, swipes) }
     LaunchedEffect(reselections) { if (reselections > 0) list.animateScrollToItem(0) }
     val selecting = swipes?.selecting
     if (selecting != null) SelectsThreads(state, key, selecting)
@@ -155,7 +162,7 @@ fun InboxScreen(
                                 )
                             }
                         }
-                        val layout = ThreadGroup.inbox(shown, starredFirst = state.inboxType == InboxType.StarredFirst)
+                        val layout = ThreadGroup.inbox(entries.map { it.thread }, starredFirst = state.inboxType == InboxType.StarredFirst)
                         threadSections(
                             groups = layout.groups,
                             starred = layout.starred,
@@ -174,6 +181,7 @@ fun InboxScreen(
                             selecting = state.rowSelecting(key, selecting),
                             // All inboxes: each row can show its account's colour.
                             listsEveryAccount = key?.isEveryAccount == true,
+                            groupRow = groupRows,
                         )
                         if (listing?.nextPage != null) {
                             item(key = "more") {

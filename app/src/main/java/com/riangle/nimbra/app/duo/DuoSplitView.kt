@@ -81,6 +81,7 @@ import com.riangle.nimbra.model.ThreadKey
 import com.riangle.nimbra.model.addAccount
 import com.riangle.nimbra.model.answerSender
 import com.riangle.nimbra.model.cancelToast
+import com.riangle.nimbra.model.closeSenderGroup
 import com.riangle.nimbra.model.endRelatedSearch
 import com.riangle.nimbra.model.isSelecting
 import com.riangle.nimbra.model.listShown
@@ -167,6 +168,7 @@ fun DuoSplitView(model: AppModel, state: AppState, window: WindowShape) {
         val notified = state.notifications.notifiedThread ?: return@LaunchedEffect
         tab = AppTab.Inbox
         gatekeeper = null
+        state.openGroup?.let { model.closeSenderGroup(it.key) }
         selection = notified
         model.notifiedThreadShown()
     }

@@ -310,7 +310,7 @@ private val StackedFaceRing = 1.5.dp
 private val AvatarSize = 40.dp
 
 /** The account colour's bar at the row's left edge: narrower than the Mac's 4, beside the phone's edge. */
-private val AccountStripeWidth = 3.dp
+internal val AccountStripeWidth = 3.dp
 
 /** Follows the presses on a row, keeping whether Shift was held at the last one. */
 private class ShiftHeld {

@@ -245,6 +245,18 @@ data class AppState(
      * never listed here (AppModelFirstSync). The card over the tab bar says so ([firstSync]).
      */
     val firstSyncing: Set<String> = emptySet(),
+    /** Group mail by sender (AppModelSenderGroups): the engine's grouping, once it is open. */
+    val grouper: SenderGrouper? = null,
+    /** The group on screen. */
+    val openGroup: SenderGroupRef? = null,
+    /** The rows the open group last listed: one left stays among them, for the screen and selecting. */
+    val openGroupRows: List<ThreadRow> = emptyList(),
+    /** What open groups found beyond their lists, and those whose sender has nothing older. */
+    val groupSearches: Map<SenderGroupRef, SenderGroupSearch> = emptyMap(),
+    val wholeGroups: Set<SenderGroupRef> = emptySet(),
+    /** What a group's menu asks, and the Delete forever that waits for Google's full access. */
+    val groupAsk: GroupAsk? = null,
+    val groupNeedsAccess: GroupAsk? = null,
 ) {
     /**
      * The accounts that are on, in order. One turned off (Settings, its page) is nowhere but in
@@ -319,6 +331,8 @@ data class AppState(
     fun row(key: ThreadKey): ThreadRow? =
         listings.entries.firstNotNullOfOrNull { (listing, value) ->
             value.threads.firstOrNull { it.id == key.threadId && (it.accountId ?: listing.accountId) == key.accountId }
+        } ?: groupSearches.values.firstNotNullOfOrNull { search ->
+            search.found.firstOrNull { it.id == key.threadId && it.accountId == key.accountId }
         } ?: search.results.firstOrNull { it.id == key.threadId && it.accountId == key.accountId } ?: waitingRow(key)
 }
 
@@ -516,6 +530,10 @@ class AppModel(
      * a load started before keeps nothing it brings. Read and written on the main thread.
      */
     internal var rowsGeneration = 0
+    /** The searches for a sender's older mail started so far (AppModelSenderGroups). Main thread. */
+    internal var groupTokens = 0L
+    /** How long the pause after a rate limit sleeps; a test's own. */
+    internal var groupSleep: suspend (Long) -> Unit = { delay(it) }
     /** Where each account's next page starts in an every-account list of messages (AppModelMessages). Main thread. */
     internal val everyMessagesNext = mutableMapOf<Mailbox, Map<String, String>>()
 
@@ -545,6 +563,7 @@ class AppModel(
                 return@launch
             }
             host = opened
+            _state.update { it.copy(grouper = SenderGrouper(opened.engine::senderGroups)) }
             pictures.attach(opened)
             avatarColors.attach(opened)
             systemContacts.attach(opened)
