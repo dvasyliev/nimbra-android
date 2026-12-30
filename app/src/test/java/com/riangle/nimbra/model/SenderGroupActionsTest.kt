@@ -183,6 +183,20 @@ class SenderGroupActionsTest {
         assertTrue(calls(engine, "loadMore").size <= 3)
     }
 
+    /** Pages that only fold into groups pick no row: how much loads has a limit too. */
+    @Test(timeout = 60_000)
+    fun selectAllLoadsNoWholeMailboxOfGroups() = runTest {
+        val (model, engine) = started(next = "0")
+        for (page in 0 until 60) {
+            val mail = (0 until 100).map { from("p$page-$it", 15) }
+            engine.morePages["$page"] = ThreadPage(mail, "${page + 1}")
+        }
+        model.beginSelecting(inbox)
+        model.selectAll()
+        assertEquals(listOf("a"), selected(model))
+        assertEquals(20, calls(engine, "loadMore").size)
+    }
+
     @Test
     fun selectAllStopsWhenTheNextPageFails() = runTest {
         val (model, engine) = selectingPastAFoldedPage(third = ThreadPage(emptyList(), null))
