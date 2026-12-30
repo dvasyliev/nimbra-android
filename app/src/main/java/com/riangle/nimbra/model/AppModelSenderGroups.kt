@@ -116,9 +116,10 @@ private fun AppModel.updateSearch(ref: SenderGroupRef, change: (SenderGroupSearc
     state.copy(groupSearches = state.groupSearches + (ref to change(search)))
 }
 
-/** A mail check of [key]: what closed groups found goes. */
+/** A mail check of [key]: what closed groups found goes, except what a question names. */
 internal fun AppModel.forgetFoundMail(key: ListingKey) = _state.update { state ->
-    fun kept(ref: SenderGroupRef) = ref.key != key || ref == state.openGroup
+    val used = listOf(state.openGroup, state.groupAsk?.ref, state.groupNeedsAccess?.ref)
+    fun kept(ref: SenderGroupRef) = ref.key != key || ref in used
     if (state.groupSearches.keys.all(::kept) && state.wholeGroups.all(::kept)) return@update state
     state.copy(groupSearches = state.groupSearches.filterKeys(::kept), wholeGroups = state.wholeGroups.filter(::kept).toSet())
 }

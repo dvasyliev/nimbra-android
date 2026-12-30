@@ -231,6 +231,18 @@ class SenderGroupActionsTest {
         assertEquals(2, calls(engine, "applyMany").size)
     }
 
+    /** New mail comes while the question about a closed group is open. */
+    @Test
+    fun aMailCheckKeepsTheOlderOnesAQuestionNames() = runTest {
+        val (model, engine) = startedWithOlder()
+        val older = members(model)
+        model.closeSenderGroup(inbox)
+        model.askGroup(GroupAsk.Kind.Trash, ref, older)
+        model.refresh(inbox)
+        model.confirmGroup(model.state.value.groupAsk!!)
+        assertEquals(listOf("applyMany s2,s1,o1 TRASH"), calls(engine, "applyMany"))
+    }
+
     /** Trash shown, and Delete forever asked for the shop's group. */
     private suspend fun TestScope.askingToDelete(): Triple<AppModel, FakeEngine, GroupAsk> {
         val (model, engine) = started()
