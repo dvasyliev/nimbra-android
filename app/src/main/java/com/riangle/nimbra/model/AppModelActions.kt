@@ -45,7 +45,7 @@ internal suspend fun AppModel.act(
     val outcome = engine(key.accountId, report = true) { it.apply(key.accountId, key.threadId, action) }
     when (outcome) {
         null -> {
-            putBack(before)
+            putBack(before, key)
             if (removes) forgetLeft(key)
             // It waits in Gatekeeper: it still does, as it was.
             if (before.waitingRow(key) != null) loadWaiting()

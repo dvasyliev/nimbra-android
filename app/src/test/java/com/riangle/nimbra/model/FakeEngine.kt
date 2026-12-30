@@ -90,6 +90,8 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
     val failing = mutableMapOf<String, NimbraException>()
     /** Calls that throw once, by name. */
     val failingOnce = mutableMapOf<String, NimbraException>()
+    /** Called as a call throws from [failingOnce] (a test acting meanwhile). */
+    var onFail: (() -> Unit)? = null
     /** What `discoverServers` finds. */
     var discovery: Discovery = Discovery.Unknown
     /** What `discoverJmap` finds: null, no JMAP server. */
@@ -128,7 +130,7 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
 
     private fun called(name: String, vararg args: Any?) {
         calls += (listOf(name) + args.map { it.toString() }).joinToString(" ")
-        failingOnce.remove(name)?.let { throw it }
+        failingOnce.remove(name)?.let { onFail?.invoke(); throw it }
         failingTimes[name]?.let { (error, times) ->
             if (times <= 1) failingTimes.remove(name) else failingTimes[name] = error to times - 1
             throw error

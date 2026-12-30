@@ -95,15 +95,20 @@ suspend fun AppModel.toggleLabel(label: MailLabel, key: ThreadKey) {
     val has = label.id in _state.value.labelIds(key)
     val before = _state.value
     changeRow(key) { row -> row.copy(labels = if (has) row.labels - label.id else row.labels + label.id) }
+    val list = ListingKey(key.accountId, Mailbox.Label(label.id))
     if (has) {
-        updateListing(ListingKey(key.accountId, Mailbox.Label(label.id))) { listing ->
+        updateListing(list) { listing ->
             listing.copy(threads = listing.threads.filter { it.id != key.threadId })
         }
+        noteLeft(key, leaveFound(setOf(key)) { it == list }[key].orEmpty())
+    } else {
+        left.removeAll { it.listing == list && it.thread == key }
     }
     val add = if (has) emptyList() else listOf(label.id)
     val remove = if (has) listOf(label.id) else emptyList()
     if (engine(key.accountId, report = true) { it.relabel(key.accountId, key.threadId, add, remove) } == null) {
-        putBack(before)
+        putBack(before, key)
+        if (has) left.removeAll { it.listing == list && it.thread == key }
     } else {
         reached(key.accountId)
     }
@@ -120,7 +125,7 @@ suspend fun AppModel.move(key: ThreadKey, label: MailLabel) {
     if (from.isInboxLike) removeFromInboxes(key)
     val moved = engine(key.accountId, report = true) { it.moveToLabel(key.accountId, key.threadId, label.id, from) } != null
     if (!moved) {
-        putBack(before)
+        putBack(before, key)
         forgetLeft(key)
     }
     // It waited in Gatekeeper: gone from there once moved, else it still waits, as it was.
@@ -213,13 +218,12 @@ internal fun AppModel.changeRows(accountId: String, change: (ThreadRow) -> Threa
     )
 }
 
-/** The listings, Search's results and the open threads as they were before a change the engine refused. */
-internal fun AppModel.putBack(before: AppState) = _state.update {
-    it.copy(
+/** The listings, Search's results and the open threads as they were before a change to [key] the engine refused. */
+internal fun AppModel.putBack(before: AppState, key: ThreadKey) = _state.update {
+    it.givingBack(key, before.foundCopies(key)).copy(
         listings = before.listings,
         opened = before.opened,
         search = it.search.copy(results = before.search.results),
-        groupSearches = before.groupSearches,
     )
 }
 
