@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +46,7 @@ import com.riangle.nimbra.design.gap
 import com.riangle.nimbra.features.gatekeeper.KeepsTopForWaitingLine
 import com.riangle.nimbra.features.gatekeeper.waitingLine
 import com.riangle.nimbra.features.inbox.ChromeRow
+import com.riangle.nimbra.features.inbox.ListEnd
 import com.riangle.nimbra.features.inbox.ThreadSwipes
 import com.riangle.nimbra.features.inbox.threadSections
 import com.riangle.nimbra.features.inboxzero.InboxZeroView
@@ -211,10 +210,7 @@ fun MailboxListScreen(
                         )
                         if (listing?.nextPage != null) {
                             item(key = "more") {
-                                LaunchedEffect(listing.nextPage) { onLoadMore() }
-                                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = colors.accent)
-                                }
+                                ListEnd(key, listing, entries.size, list, onLoadMore, Modifier.padding(vertical = 16.dp))
                             }
                         }
                     }
