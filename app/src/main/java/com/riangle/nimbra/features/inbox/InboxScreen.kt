@@ -42,6 +42,7 @@ import com.riangle.nimbra.features.selection.SelectsThreads
 import com.riangle.nimbra.features.selection.rowSelecting
 import com.riangle.nimbra.model.ListEntry
 import com.riangle.nimbra.model.entries
+import com.riangle.nimbra.model.groupsBySender
 import com.riangle.nimbra.model.AppState
 import com.riangle.nimbra.model.InboxFilter
 import com.riangle.nimbra.model.InboxSplit
@@ -99,12 +100,12 @@ fun InboxScreen(
     val listing = state.inboxListing
     val threads = listing?.threads.orEmpty()
     val shown = state.inboxFilter.apply(threads)
+    LaunchedEffect(reselections) { if (reselections > 0) list.animateScrollToItem(0) }
     // An open group takes the list's place.
     val group = state.openGroup?.takeIf { it.key == key }
     if (group != null && swipes != null) return SenderGroupScreen(state, group, bottomInset, onOpen, swipes)
     val entries = if (key == null) shown.map(ListEntry::Conversation) else state.entries(key, shown)
     val groupRows = key?.let { senderGroupRows(state, it, entries, swipes) }
-    LaunchedEffect(reselections) { if (reselections > 0) list.animateScrollToItem(0) }
     val selecting = swipes?.selecting
     if (selecting != null) SelectsThreads(state, key, selecting)
     val isSelecting = state.isSelecting(key)
@@ -182,7 +183,7 @@ fun InboxScreen(
                         )
                         if (listing?.nextPage != null) {
                             item(key = "more") {
-                                ListEnd(key, listing, entries.size, list, onLoadMore, Modifier.padding(bottom = 24.dp))
+                                ListEnd(key, listing, entries.size, state.groupsBySender, list, onLoadMore, Modifier.padding(bottom = 24.dp))
                             }
                         }
                     }

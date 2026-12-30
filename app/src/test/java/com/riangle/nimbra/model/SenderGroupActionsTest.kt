@@ -243,6 +243,29 @@ class SenderGroupActionsTest {
         assertEquals(listOf("applyMany s2,s1,o1 TRASH"), calls(engine, "applyMany"))
     }
 
+    @Test
+    fun aMailCheckKeepsTheOlderOnesOfAGroupBeingMoved() = runTest {
+        val (model, _) = startedWithOlder()
+        val older = members(model)
+        model.closeSenderGroup(inbox)
+        model.moveGroup(ref, older)
+        model.refresh(inbox)
+        assertEquals(listOf("s2", "s1", "o1"), model.state.value.groupMove!!.request.threads.map { it.threadId })
+        assertEquals(1, model.state.value.groupSearches[ref]?.found?.size)
+        model.dismissGroupMove()
+        model.refresh(inbox)
+        assertNull(model.state.value.groupSearches[ref])
+    }
+
+    @Test
+    fun aSearchUnderUnreadIsNotTheWholeOfAll() = runTest {
+        val (model, _) = startedWithOlder()
+        model._state.value = model.state.value.copy(wholeGroups = emptySet())
+        assertFalse(model.state.value.hasOlderMail(ref))
+        model._state.value = model.state.value.copy(inboxFilter = InboxFilter.Unread)
+        assertTrue(model.state.value.hasOlderMail(ref))
+    }
+
     /** Trash shown, and Delete forever asked for the shop's group. */
     private suspend fun TestScope.askingToDelete(): Triple<AppModel, FakeEngine, GroupAsk> {
         val (model, engine) = started()

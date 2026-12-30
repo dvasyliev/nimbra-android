@@ -10,6 +10,7 @@ import com.riangle.nimbra.model.FakeEngine.Companion.model
 import com.riangle.nimbra.model.FakeEngine.Companion.row
 import com.riangle.nimbra.model.ListingKey
 import com.riangle.nimbra.model.entries
+import com.riangle.nimbra.model.groupsBySender
 import com.riangle.nimbra.model.loadMoreListing
 import com.riangle.nimbra.model.show
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,12 +27,14 @@ import org.junit.Test
 class ListEndTest {
     private val trash = ListingKey("g1", Mailbox.Trash)
     private val scrolls = MutableStateFlow(0)
+    /** A filter shows none of the rows. */
+    private var hidesAll = false
 
     /**
      * Trash with its end on screen, 10 conversations a page. [senders]: how many people a page
      * is from; null: each from someone new.
      */
-    private suspend fun TestScope.atTheEnd(pages: Int, senders: Int?, firstFails: Boolean = false): FakeEngine {
+    private suspend fun TestScope.atTheEnd(pages: Int, senders: Int?, firstFails: Boolean = false, grouped: Boolean = true): FakeEngine {
         val engine = FakeEngine(listOf(gmail))
         val all = (0..pages).map { page ->
             val rows = (0 until 10).map { index ->
@@ -43,7 +46,7 @@ class ListEndTest {
         engine.cached[trash] = all[0].threads
         engine.pages[trash] = all[0]
         for (page in 1..pages) engine.morePages["$page"] = all[page]
-        engine.prefs = engine.prefs.copy(groupBySender = true)
+        engine.prefs = engine.prefs.copy(groupBySender = grouped)
         if (firstFails) engine.failingOnce["loadMore"] = NimbraException.Offline()
         val model = model(engine, this).also { it.start() }
         model.show(trash)
@@ -54,7 +57,7 @@ class ListEndTest {
 
     private suspend fun TestScope.watch(model: AppModel) {
         val places = combine(model.state, scrolls) { state, scrolls ->
-            state.listings[trash]?.takeIf { it.nextPage != null }?.endPlace(state.entries(trash).size, scrolls)
+            state.listings[trash]?.takeIf { it.nextPage != null }?.endPlace(if (hidesAll) 0 else state.entries(trash).size, scrolls, state.groupsBySender)
         }
         loadAtListEnd(places) { backgroundScope.launch { model.loadMoreListing(trash) } }
     }
@@ -69,6 +72,12 @@ class ListEndTest {
     @Test
     fun pagesThatBringRowsFollowOneAnother() = runTest {
         assertEquals(3, asked(atTheEnd(pages = 3, senders = null)))
+    }
+
+    @Test
+    fun withoutGroupsPagesAFilterHidesFollowOneAnother() = runTest {
+        hidesAll = true
+        assertEquals(3, asked(atTheEnd(pages = 3, senders = null, grouped = false)))
     }
 
     @Test

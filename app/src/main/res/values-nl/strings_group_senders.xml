@@ -14,8 +14,8 @@
         <item quantity="other">%d gesprekken naar de prullenmand verplaatsen?</item>
     </plurals>
     <plurals name="group_delete_title">
-        <item quantity="one">%d conversatie definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
-        <item quantity="other">%d conversaties definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="one">%d gesprek definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">%d gesprekken definitief verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
     </plurals>
     <plurals name="group_starred">
         <item quantity="one">%d daarvan heeft een ster.</item>

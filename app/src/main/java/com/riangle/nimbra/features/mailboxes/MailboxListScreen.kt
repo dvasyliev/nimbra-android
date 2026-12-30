@@ -56,6 +56,7 @@ import com.riangle.nimbra.features.selection.rowSelecting
 import com.riangle.nimbra.features.inbox.SenderGroupScreen
 import com.riangle.nimbra.features.inbox.senderGroupRows
 import com.riangle.nimbra.model.entries
+import com.riangle.nimbra.model.groupsBySender
 import com.riangle.nimbra.model.AppState
 import com.riangle.nimbra.model.LabelEdit
 import com.riangle.nimbra.model.ListingKey
@@ -210,7 +211,7 @@ fun MailboxListScreen(
                         )
                         if (listing?.nextPage != null) {
                             item(key = "more") {
-                                ListEnd(key, listing, entries.size, list, onLoadMore, Modifier.padding(vertical = 16.dp))
+                                ListEnd(key, listing, entries.size, state.groupsBySender, list, onLoadMore, Modifier.padding(vertical = 16.dp))
                             }
                         }
                     }

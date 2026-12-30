@@ -87,7 +87,8 @@ private fun AppState.accountsToAsk(key: ListingKey): List<String> {
 
 /** Whether the group's sender may have more mail than is shown: its count ends in "+". */
 fun AppState.hasOlderMail(ref: SenderGroupRef): Boolean {
-    groupSearches[ref]?.let { return it.ask.isNotEmpty() }
+    // One made under the inbox's other filter says nothing about this one: it starts again.
+    groupSearches[ref]?.takeIf { it.unreadOnly == groupOptions(ref.key).unreadOnly }?.let { return it.ask.isNotEmpty() }
     return ref !in wholeGroups && accountsToAsk(ref.key).isNotEmpty()
 }
 
@@ -118,7 +119,7 @@ private fun AppModel.updateSearch(ref: SenderGroupRef, change: (SenderGroupSearc
 
 /** A mail check of [key]: what closed groups found goes, except what a question names. */
 internal fun AppModel.forgetFoundMail(key: ListingKey) = _state.update { state ->
-    val used = listOf(state.openGroup, state.groupAsk?.ref, state.groupNeedsAccess?.ref)
+    val used = listOf(state.openGroup, state.groupAsk?.ref, state.groupNeedsAccess?.ref, state.groupMove?.ref)
     fun kept(ref: SenderGroupRef) = ref.key != key || ref in used
     if (state.groupSearches.keys.all(::kept) && state.wholeGroups.all(::kept)) return@update state
     state.copy(groupSearches = state.groupSearches.filterKeys(::kept), wholeGroups = state.wholeGroups.filter(::kept).toSet())
@@ -242,5 +243,5 @@ internal fun AppModel.leaveFound(ids: Set<ThreadKey>, picks: (ListingKey) -> Boo
 /** Nothing of the groups stays: the rows changed kind, the accounts or what is kept did. */
 internal fun AppState.withoutSenderGroups(): AppState {
     grouper?.forget()
-    return copy(openGroup = null, openGroupRows = emptyList(), groupSearches = emptyMap(), wholeGroups = emptySet(), groupAsk = null, groupNeedsAccess = null)
+    return copy(openGroup = null, openGroupRows = emptyList(), groupSearches = emptyMap(), wholeGroups = emptySet(), groupAsk = null, groupNeedsAccess = null, groupMove = null)
 }

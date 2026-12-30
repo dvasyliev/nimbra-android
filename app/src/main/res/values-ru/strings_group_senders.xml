@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="group_mail_by_sender">Группировать письма по отправителю</string>
-    <string name="group_mail_by_sender_footnote">Разговоры с одним человеком или сервисом занимают одну строку.</string>
+    <string name="group_mail_by_sender_footnote">Цепочки с одним человеком или сервисом занимают одну строку.</string>
     <string name="group_or_more">%d или больше</string>
     <string name="group_named_or_more">%1$s, %2$d или больше</string>
     <string name="group_opens_list">Открывает список</string>

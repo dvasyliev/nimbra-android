@@ -257,6 +257,8 @@ data class AppState(
     /** What a group's menu asks, and the Delete forever that waits for Google's full access. */
     val groupAsk: GroupAsk? = null,
     val groupNeedsAccess: GroupAsk? = null,
+    /** The group whose Move to sheet is up. */
+    val groupMove: GroupMove? = null,
 ) {
     /**
      * The accounts that are on, in order. One turned off (Settings, its page) is nowhere but in

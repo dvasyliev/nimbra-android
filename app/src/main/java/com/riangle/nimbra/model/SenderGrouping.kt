@@ -110,6 +110,9 @@ data class SenderGroupSearch(
     val next: SenderPage? get() = if (isOffline) null else ask.firstOrNull { it.accountId !in resting }
 }
 
+/** A group being moved: its sheet, with the conversations it had when the menu opened it. */
+data class GroupMove(val ref: SenderGroupRef, val request: LabelRequest)
+
 /**
  * What a group's menu asks before doing it, fixed when the question opens: mail that arrives
  * meanwhile is not taken along.

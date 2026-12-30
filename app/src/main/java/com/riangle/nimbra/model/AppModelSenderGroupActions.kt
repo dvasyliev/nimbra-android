@@ -25,6 +25,13 @@ fun AppModel.dismissGroupAsk() = _state.update { it.copy(groupAsk = null) }
 
 fun AppModel.dismissGroupNeedsAccess() = _state.update { it.copy(groupNeedsAccess = null) }
 
+/** Where to move the group's conversations known now: the sheet asks. */
+fun AppModel.moveGroup(ref: SenderGroupRef, threads: List<ThreadRow>) = _state.update {
+    it.copy(groupMove = GroupMove(ref, LabelRequest(threads.keys(ref.key), LabelRequest.Mode.Move)))
+}
+
+fun AppModel.dismissGroupMove() = _state.update { it.copy(groupMove = null) }
+
 /** The conversations of a list, each with its account. */
 fun List<ThreadRow>.keys(key: ListingKey): List<ThreadKey> = map { ThreadKey(it.accountId ?: key.accountId, it.id) }
 

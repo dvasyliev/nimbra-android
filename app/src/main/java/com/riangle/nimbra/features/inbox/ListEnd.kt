@@ -25,13 +25,14 @@ import kotlinx.coroutines.flow.drop
 /**
  * The foot of a list with more to load: the next page comes while it is on screen, one after
  * another as long as they bring rows ([rows] is how many the list has). A page that brings
- * none, all of it in groups, is the last until a scroll. (iOS: ListEnd.swift.)
+ * none, all of it in groups ([grouped]), is the last until a scroll. (iOS: ListEnd.swift.)
  */
 @Composable
 internal fun ListEnd(
     key: ListingKey?,
     listing: Listing,
     rows: Int,
+    grouped: Boolean,
     list: LazyListState,
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
@@ -41,7 +42,7 @@ internal fun ListEnd(
         // The scroll that brought it on screen is not counted.
         snapshotFlow { list.isScrollInProgress }.drop(1).collect { if (it) scrolls++ }
     }
-    val place by rememberUpdatedState(listing.endPlace(rows, scrolls))
+    val place by rememberUpdatedState(listing.endPlace(rows, scrolls, grouped))
     val load by rememberUpdatedState(onLoadMore)
     LaunchedEffect(key) { loadAtListEnd(snapshotFlow { place }) { load() } }
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -49,12 +50,19 @@ internal fun ListEnd(
     }
 }
 
-/** What a page is asked for at, once each: the rows above, and the scrolls since the end showed. */
-internal data class ListEndPlace(val rows: Int, val scrolls: Int)
+/**
+ * What a page is asked for at, once each: the rows above, and the scrolls since the end showed.
+ * Without groups, the page and how much is loaded too: one the Unread filter hides all of
+ * brings no row, and the next one may.
+ */
+internal data class ListEndPlace(val rows: Int, val scrolls: Int, val page: String? = null, val loaded: Int = 0)
 
 /** Where the next page is due; null with one on its way. */
-internal fun Listing.endPlace(rows: Int, scrolls: Int): ListEndPlace? =
-    if (isLoadingMore || isRefreshing) null else ListEndPlace(rows, scrolls)
+internal fun Listing.endPlace(rows: Int, scrolls: Int, grouped: Boolean): ListEndPlace? = when {
+    isLoadingMore || isRefreshing -> null
+    grouped -> ListEndPlace(rows, scrolls)
+    else -> ListEndPlace(rows, scrolls, nextPage, threads.size)
+}
 
 /** Loads a page at each new place of [places]. */
 internal suspend fun loadAtListEnd(places: Flow<ListEndPlace?>, load: () -> Unit) {

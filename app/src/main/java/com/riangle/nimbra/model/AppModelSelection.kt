@@ -104,8 +104,9 @@ suspend fun AppModel.selectAll() {
     val asked = mutableSetOf(_state.value.listings[key]?.nextPage)
     while (picked < SELECT_ALL_MOST && _state.value.listings[key]?.nextPage != null) {
         val loaded = _state.value.listings[key]?.threads.orEmpty().size
-        // Mail in groups is not picked: as much of it is loaded as may be picked, no more.
-        if (_state.value.groupsBySender && loaded >= SELECT_ALL_MOST) break
+        // Mail in groups, or hidden by the Unread filter, is not picked: as much of it is
+        // loaded as may be picked, no more.
+        if (loaded >= SELECT_ALL_MOST) break
         loadMoreListing(key)
         // Changed meanwhile: what the person did since wins.
         val now = _state.value.selection

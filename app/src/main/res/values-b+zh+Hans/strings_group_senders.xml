@@ -12,7 +12,7 @@
         <item quantity="other">要将 %d 个对话移到废纸篓吗？</item>
     </plurals>
     <plurals name="group_delete_title">
-        <item quantity="other">要永久删除 %d 个会话吗？此操作无法撤销。</item>
+        <item quantity="other">要永久删除 %d 个对话吗？此操作无法撤销。</item>
     </plurals>
     <plurals name="group_starred">
         <item quantity="other">其中 %d 个已加星标。</item>

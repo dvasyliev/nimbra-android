@@ -37,6 +37,10 @@ internal fun AppModel.everyListingsRescoped(keys: Set<ListingKey>) {
     for (key in keys) everyPerAccount.remove(key.mailbox)
     _state.value.openGroup?.let { if (it.key in keys) closeSenderGroup(it.key) }
     _state.update { state -> if (state.selection?.key?.let { it in keys } == true) state.copy(selection = null) else state }
+    // What their groups found was the other accounts' too.
+    _state.update { state ->
+        state.copy(groupSearches = state.groupSearches.filterKeys { it.key !in keys }, wholeGroups = state.wholeGroups.filter { it.key !in keys }.toSet())
+    }
     work.launch { for (key in keys) showEvery(key.mailbox) }
 }
 
@@ -184,6 +188,7 @@ internal fun AppModel.landInSpace(on: String? = null) {
             openGroupRows = emptyList(),
             groupAsk = null,
             groupNeedsAccess = null,
+            groupMove = null,
             spaceLandings = it.spaceLandings + 1,
         )
     }
