@@ -242,7 +242,9 @@ private suspend fun AppModel.settle(action: BulkAction, went: List<BulkItem>) {
  * once, one call each (there is no batch for it); a refused one comes back. Gmail needing its
  * full mail access first stops it, with those not deleted put back. No Undo. Network.
  */
-suspend fun AppModel.deleteForever(keys: List<ThreadKey>): DeleteOutcome {
+suspend fun AppModel.deleteForever(keys: List<ThreadKey>): DeleteOutcome = countingDeletion { deleteNow(keys) }
+
+private suspend fun AppModel.deleteNow(keys: List<ThreadKey>): DeleteOutcome {
     val host = host ?: return DeleteOutcome.Failed
     val items = bulkItems(keys)
     if (items.isEmpty()) return DeleteOutcome.Failed

@@ -251,6 +251,8 @@ data class AppState(
     val openGroup: SenderGroupRef? = null,
     /** The rows the open group last listed: one left stays among them, for the screen and selecting. */
     val openGroupRows: List<ThreadRow> = emptyList(),
+    /** Delete forever calls on their way: what they took off the lists may still come back. */
+    val deletingForever: Int = 0,
     /** What open groups found beyond their lists, and those whose sender has nothing older. */
     val groupSearches: Map<SenderGroupRef, SenderGroupSearch> = emptyMap(),
     val wholeGroups: Set<SenderGroupRef> = emptySet(),

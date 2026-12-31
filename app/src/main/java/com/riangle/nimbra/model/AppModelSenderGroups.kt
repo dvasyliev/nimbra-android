@@ -93,11 +93,19 @@ fun AppState.hasOlderMail(ref: SenderGroupRef): Boolean {
     return ref !in wholeGroups && accountsToAsk(ref.key).isNotEmpty()
 }
 
+/** Whether the open group goes back to the list once it is empty: nothing more is coming by itself, nor back. */
+fun AppState.leavesWhenEmpty(ref: SenderGroupRef): Boolean {
+    val search = groupSearches[ref]
+    // Offline, or every account resting.
+    val stalled = search != null && !search.isLoading && search.next == null
+    return deletingForever == 0 && (!hasOlderMail(ref) || stalled)
+}
+
 fun AppModel.openSenderGroup(ref: SenderGroupRef) = _state.update { it.copy(openGroup = ref, openGroupRows = emptyList()) }
 
-/** What the open group of [ref] lists now. */
+/** What the open group of [ref] lists now; emptied by a deletion, it keeps its rows until that is answered. */
 fun AppModel.keepGroupRows(ref: SenderGroupRef, rows: List<ThreadRow>) = _state.update {
-    if (it.openGroup != ref) it else it.copy(openGroupRows = rows)
+    if (it.openGroup != ref || (rows.isEmpty() && it.deletingForever > 0)) it else it.copy(openGroupRows = rows)
 }
 
 /** Back in the list: a search still under way no longer counts. */
