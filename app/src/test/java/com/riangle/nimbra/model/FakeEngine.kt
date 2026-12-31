@@ -577,6 +577,7 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
 
     override fun starSender(address: String): Boolean {
         called("starSender", address)
+        if (!FakeFunctions().isEmailAddress(address)) throw NimbraException.Invalid("That is not an email address.")
         if (starred.any { it.address.equals(address, ignoreCase = true) }) return false
         starred += StarredSenderEntry(address.lowercase(), 1_800_000_000_000)
         return true
@@ -741,7 +742,10 @@ class FakeFunctions : EngineFunctions {
 
     var sendLaterTimes = listOf<SendLaterTime>()
 
-    override fun isEmailAddress(text: String): Boolean = Fixture.isAddress(text)
+    /** As the engine checks it (core `mail::is_address`): plain ASCII, 254 bytes at most. */
+    override fun isEmailAddress(text: String): Boolean = text.trim().let {
+        it.length <= 254 && Regex("[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?!\\.)[A-Za-z0-9.-]*\\.[A-Za-z0-9.-]*(?<!\\.)").matches(it)
+    }
 
     override fun messageHtml(written: String, signature: String?, quoted: String?): String =
         "<div dir=\"ltr\">$written</div>" + signature.orEmpty().let { if (it.isEmpty()) "" else "$SIGNATURE$it</div>" } +

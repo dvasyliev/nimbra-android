@@ -4,6 +4,7 @@ import com.riangle.nimbra.core.Mailbox
 import com.riangle.nimbra.core.Person
 import com.riangle.nimbra.core.ThreadAction
 import com.riangle.nimbra.core.ThreadRow
+import com.riangle.nimbra.engine.EngineFunctions
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.update
@@ -32,34 +33,29 @@ fun AppState.isStarredSender(address: String): Boolean =
 
 /**
  * Who can be starred from a conversation: each sender on it who is not you, the latest first,
- * three at most. None where starring a sender is not offered.
+ * three at most. None where starring a sender is not offered, and never what the engine
+ * would not list ([EngineFunctions.isEmailAddress]).
  */
-fun AppState.starrableSenders(key: ThreadKey, row: ThreadRow? = thread(key)): List<Person> {
+fun AppState.starrableSenders(key: ThreadKey, functions: EngineFunctions, row: ThreadRow? = thread(key)): List<Person> {
     if (!starredSendersOn || row == null || waitingRow(key) != null) return emptyList()
     val people = listOfNotNull(row.senderAddress?.let { Person(row.sender, it) }) +
         row.senders + opened[key]?.messages.orEmpty().asReversed().map { it.from }
-    return people.filter { "@" in it.address && !isOwnAddress(it.address) }
+    return people.filter { functions.isEmailAddress(it.address) && !isOwnAddress(it.address) }
         .distinctBy { it.address.lowercase() }
         .take(3)
 }
 
-/**
- * Stars the sender, or stops: [name] is what the notice calls them, [key] the conversation
- * starred with them.
- */
-suspend fun AppModel.toggleStarSender(key: ThreadKey, address: String, name: String? = null) {
-    val state = _state.value
-    val called = name?.ifEmpty { null }
-        ?: state.starrableSenders(key).firstOrNull { it.address.equals(address, ignoreCase = true) }?.name?.ifEmpty { null }
-        ?: address
-    if (state.isStarredSender(address)) removeStarredSender(address, called) else starSender(address.lowercase(), called, key)
+/** Stars the sender, or stops: [key] is the conversation starred with them. */
+suspend fun AppModel.toggleStarSender(key: ThreadKey, address: String) {
+    if (_state.value.isStarredSender(address)) removeStarredSender(address) else starSender(address, key)
 }
 
 /**
  * Adds the sender and stars the conversation; Undo takes back both, the star only where
  * there was none. A refused star leaves the sender listed.
  */
-private suspend fun AppModel.starSender(address: String, name: String, key: ThreadKey) {
+private suspend fun AppModel.starSender(typed: String, key: ThreadKey) {
+    val address = typed.lowercase()
     if (_state.value.starredSenders.size >= STARRED_SENDERS_MOST) {
         show(Toast(Toast.What.StarredSendersFull, durationMs = Toast.TELLING_MS))
         return
@@ -68,7 +64,8 @@ private suspend fun AppModel.starSender(address: String, name: String, key: Thre
     loadStarredSenders()
     if (!added) return
     val wasStarred = _state.value.thread(key)?.starred == true
-    show(Toast(Toast.What.SenderStarred(name), durationMs = 6_000)) {
+    // The address, not the display name, which the sender chooses.
+    show(Toast(Toast.What.SenderStarred(RelatedMail.shown(typed)), durationMs = 6_000)) {
         if (engine(null, report = true) { listOfNotNull(it.unstarSender(address)) } != null) {
             loadStarredSenders()
             // Not listed anywhere now, it is unstarred all the same.
@@ -81,20 +78,20 @@ private suspend fun AppModel.starSender(address: String, name: String, key: Thre
 }
 
 /** Takes a sender off the list; every star stays. Undo puts them back where they were. */
-suspend fun AppModel.removeStarredSender(address: String, name: String = address) {
+suspend fun AppModel.removeStarredSender(address: String) {
     // In a list: the engine answers null for a sender already gone.
     val gone = engine(null, report = true) { listOfNotNull(it.unstarSender(address)) }
     loadStarredSenders()
     val entry = gone?.firstOrNull() ?: return
-    show(Toast(Toast.What.SenderUnstarred(name), durationMs = 6_000)) {
+    show(Toast(Toast.What.SenderUnstarred(RelatedMail.shown(address)), durationMs = 6_000)) {
         engine(null, report = true) { it.restoreStarredSender(entry) }
         loadStarredSenders()
     }
 }
 
 /** [toggleStarSender], for a screen. */
-fun AppModel.toggleStarSenderOf(key: ThreadKey, address: String, name: String? = null) {
-    work.launch { toggleStarSender(key, address, name) }
+fun AppModel.toggleStarSenderOf(key: ThreadKey, address: String) {
+    work.launch { toggleStarSender(key, address) }
 }
 
 /** [removeStarredSender], for a screen (Settings). */

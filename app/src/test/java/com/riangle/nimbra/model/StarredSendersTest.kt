@@ -48,7 +48,7 @@ class StarredSendersTest {
         app.toggleStarSender(t1, mira)
         assertEquals(listOf(mira), app.senders())
         assertTrue(app.listed().starred)
-        assertEquals(Toast.What.SenderStarred("Mira"), app.state.value.toast?.what)
+        assertEquals(Toast.What.SenderStarred(mira), app.state.value.toast?.what)
 
         app.undoToast()
         assertEquals(emptyList<String>(), app.senders())
@@ -104,7 +104,7 @@ class StarredSendersTest {
         val app = started(engine)
         app.toggleStarSender(t1, mira)
         assertEquals(emptyList<String>(), app.senders())
-        assertEquals(Toast.What.SenderUnstarred("Mira"), app.state.value.toast?.what)
+        assertEquals(Toast.What.SenderUnstarred(mira), app.state.value.toast?.what)
         app.undoToast()
         assertEquals(listOf(StarredSenderEntry(mira, 7)), app.state.value.starredSenders)
     }
@@ -115,17 +115,37 @@ class StarredSendersTest {
         assertEquals(listOf(mira), started(engine).senders())
     }
 
+    // The notice
+
+    @Test fun theNoticeNamesTheAddressNotTheNameTheSenderChose() = runTest {
+        val address = "billing.department.of.payments@example.com"
+        val rows = listOf(row("t1").copy(sender = "PayPal", senderAddress = address, senders = listOf(Person("PayPal", address))))
+        val app = started(engine(), rows)
+        app.toggleStarSender(t1, address)
+        assertEquals(Toast.What.SenderStarred("billing.department.…@example.com"), app.state.value.toast?.what)
+        app.toggleStarSender(t1, address)
+        assertEquals(Toast.What.SenderUnstarred("billing.department.…@example.com"), app.state.value.toast?.what)
+    }
+
     // Which senders a conversation offers
+
+    /** What the engine refuses to list: not ASCII, a hidden or a bidi character, over 254 bytes. */
+    @Test fun offersOnlyPlainAddresses() = runTest {
+        val refused = listOf("mïra@example.com", "mi\u200Bra@example.com", "\u202Emira@example.com", "a".repeat(250) + "@example.com", "mira@localhost")
+        val rows = listOf(row("t1").copy(senderAddress = refused.first(), senders = refused.map { Person("Mira", it) } + person("Bo")))
+        val app = started(engine(), rows)
+        assertEquals(listOf("bo@example.com"), app.state.value.starrableSenders(t1, FakeFunctions()).map { it.address })
+    }
 
     @Test fun offersTheLatestThreeSendersWithoutYourself() = runTest {
         val rows = listOf(row("t1").copy(senderAddress = gmail.email, senders = listOf(Person("Ana", gmail.email), person("Bo"), person("Cy"), person("Di"), person("Ed"))))
         val app = started(engine(), rows)
-        assertEquals(listOf("bo@example.com", "cy@example.com", "di@example.com"), app.state.value.starrableSenders(t1).map { it.address })
+        assertEquals(listOf("bo@example.com", "cy@example.com", "di@example.com"), app.state.value.starrableSenders(t1, FakeFunctions()).map { it.address })
     }
 
     @Test fun offersNothingWithTheFeatureOff() = runTest {
         val app = started(engine(on = false))
-        assertEquals(emptyList<Person>(), app.state.value.starrableSenders(t1))
+        assertEquals(emptyList<Person>(), app.state.value.starrableSenders(t1, FakeFunctions()))
     }
 
     // The switch
