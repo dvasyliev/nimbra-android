@@ -52,6 +52,7 @@ import com.riangle.nimbra.core.SignaturePicturePlacement
 import com.riangle.nimbra.core.SignaturePictureSize
 import com.riangle.nimbra.core.SnoozeTime
 import com.riangle.nimbra.core.SnoozedThread
+import com.riangle.nimbra.core.StarredSenderEntry
 import com.riangle.nimbra.core.ThreadAction
 import com.riangle.nimbra.core.ThreadOutcome
 import com.riangle.nimbra.core.ThreadPage
@@ -565,6 +566,33 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
     }
 
     override fun markReadAfterMs(): UInt? = markReadAfter
+
+    /** The people whose new mail gets a star, one list for the device. */
+    val starred = mutableListOf<StarredSenderEntry>()
+
+    override fun starredSenders(): List<StarredSenderEntry> {
+        called("starredSenders")
+        return starred.toList()
+    }
+
+    override fun starSender(address: String): Boolean {
+        called("starSender", address)
+        if (starred.any { it.address.equals(address, ignoreCase = true) }) return false
+        starred += StarredSenderEntry(address.lowercase(), 1_800_000_000_000)
+        return true
+    }
+
+    override fun unstarSender(address: String): StarredSenderEntry? {
+        called("unstarSender", address)
+        val entry = starred.firstOrNull { it.address.equals(address, ignoreCase = true) } ?: return null
+        starred -= entry
+        return entry
+    }
+
+    override fun restoreStarredSender(sender: StarredSenderEntry) {
+        called("restoreStarredSender", sender.address)
+        starred += sender
+    }
 
     override fun apply(accountId: String, threadId: String, action: ThreadAction): ActionOutcome {
         called("apply", threadId, action)

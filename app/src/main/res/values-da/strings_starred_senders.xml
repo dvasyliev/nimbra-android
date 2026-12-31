@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="star_address">Stjernemarker %1$s</string>
+    <string name="stop_starring_address">Hold op med at stjernemarkere %1$s</string>
+    <string name="starred_sender_added">%1$s er føjet til stjernemarkerede afsendere</string>
+    <string name="starred_sender_removed">%1$s er fjernet fra stjernemarkerede afsendere</string>
+    <string name="starred_senders_full">Du kan højst have 500 stjernemarkerede afsendere</string>
+    <string name="starred_senders">Stjernemarkerede afsendere</string>
+    <string name="starred_senders_note">Ny post fra disse personer får en stjerne.</string>
+    <string name="starred_first_off">Stjernemarkerede først er slået fra</string>
+    <string name="starred_first_off_note">Slå det til for at se deres post i sit eget afsnit øverst i indbakken.</string>
+    <string name="starred_turn_on">Slå til</string>
+    <string name="starred_senders_empty">Ingen endnu</string>
+    <string name="starred_show_all">Vis alle</string>
+    <string name="starred_senders_empty_note">Hvis du vil tilføje nogen, så hold fingeren på en af vedkommendes mails, og vælg “Stjernemarker …” med adressen.</string>
+</resources>

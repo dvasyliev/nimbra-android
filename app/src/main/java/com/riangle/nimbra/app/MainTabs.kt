@@ -1,5 +1,6 @@
 package com.riangle.nimbra.app
 
+import com.riangle.nimbra.model.showedRequestedList
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
@@ -200,6 +201,12 @@ fun MainTabs(model: AppModel, state: AppState) {
         }
     }
     // A tapped notification's thread opens in the Inbox, as a tap on its row does.
+    // Show all under the Starred section: that list over the Inbox, back returning to it.
+    LaunchedEffect(state.requestedList) {
+        val key = state.requestedList ?: return@LaunchedEffect
+        nav.navigate(MailboxRoute(key.accountId, key.mailbox.routeId))
+        model.showedRequestedList()
+    }
     LaunchedEffect(state.notifications.notifiedThread) {
         val notified = state.notifications.notifiedThread ?: return@LaunchedEffect
         if (tab != AppTab.Inbox) select(nav, AppTab.Inbox, tab, reselections)

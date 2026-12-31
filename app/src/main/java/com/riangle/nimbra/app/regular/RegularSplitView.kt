@@ -1,5 +1,6 @@
 package com.riangle.nimbra.app.regular
 
+import com.riangle.nimbra.model.showedRequestedList
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -177,6 +178,12 @@ fun RegularSplitView(model: AppModel, state: AppState, window: WindowShape, onSe
         (list as? ListChoice.Listing)?.let { if (state.isInboxZero(it)) model.refreshMailbox(it.key) }
     }
     // A tapped notification's thread fills the screen, over the Inbox when Gatekeeper was listed.
+    // Show all under the Starred section.
+    LaunchedEffect(state.requestedList) {
+        val key = state.requestedList ?: return@LaunchedEffect
+        choose(ListChoice.Listing(key))
+        model.showedRequestedList()
+    }
     LaunchedEffect(state.notifications.notifiedThread) {
         val notified = state.notifications.notifiedThread ?: return@LaunchedEffect
         state.openGroup?.let { model.closeSenderGroup(it.key) }

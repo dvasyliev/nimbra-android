@@ -1,5 +1,6 @@
 package com.riangle.nimbra.features.settings
 
+import com.riangle.nimbra.model.starredSendersOn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,6 +104,10 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
                 onSelect = { model.setInboxType(it) },
                 icon = NimbraIcon.Star,
             )
+            ListRow(stringResource(R.string.starred_senders), icon = NimbraIcon.Star, onClick = { open(SettingsPage.StarredSenders) }) {
+                ListRowValue(stringResource(if (state.starredSendersOn) R.string.setting_on else R.string.setting_off))
+                ListRowChevron()
+            }
             ToggleRow(
                 stringResource(R.string.group_conversations), preferences.conversations,
                 { on -> model.setPreference { it.copy(conversations = on) } }, icon = NimbraIcon.Mail,

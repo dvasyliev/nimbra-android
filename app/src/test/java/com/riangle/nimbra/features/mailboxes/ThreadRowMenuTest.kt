@@ -3,12 +3,14 @@ package com.riangle.nimbra.features.mailboxes
 import com.riangle.nimbra.R
 import com.riangle.nimbra.core.Mailbox
 import com.riangle.nimbra.core.SplitCategory
+import com.riangle.nimbra.core.StarredSenderEntry
 import com.riangle.nimbra.model.AppState
 import com.riangle.nimbra.model.FakeEngine.Companion.gmail
 import com.riangle.nimbra.model.FakeEngine.Companion.imap
 import com.riangle.nimbra.model.FakeEngine.Companion.row
 import com.riangle.nimbra.model.LabelRequest
 import com.riangle.nimbra.model.ThreadKey
+import com.riangle.nimbra.model.standardPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -90,5 +92,15 @@ class ThreadRowMenuTest {
         // Sent: neither Mark done nor Move to inbox.
         val sent = menu(Mailbox.Sent, account = "i1").map { it.text }
         assertEquals(listOf(R.string.mark_as_unread, R.string.star, R.string.row_move_to, R.string.move_to_trash, R.string.report_spam, R.string.related_mail_from, R.string.related_all_mail_with, R.string.related_subject, R.string.copy_nimbra_link), sent)
+    }
+
+    @Test fun aSenderIsStarredByAddress() {
+        val on = state.copy(preferences = standardPreferences.copy(starredSendersOn = true))
+        val items = rowMenuItems(on, row("t1"), ThreadKey("g1", "t1"), Mailbox.Inbox, actions)
+        val item = items.first { it.text == R.string.star_address }
+        assertEquals("mira@example.com" to 0, item.arg to item.group)
+        val listed = on.copy(starredSenders = listOf(StarredSenderEntry("mira@example.com", 0)))
+        assertEquals(1, rowMenuItems(listed, row("t1"), ThreadKey("g1", "t1"), Mailbox.Inbox, actions).count { it.text == R.string.stop_starring_address })
+        assertEquals(0, rowMenuItems(on, row("t1"), ThreadKey("g1", "t1"), Mailbox.Drafts, actions).count { it.text == R.string.star_address })
     }
 }

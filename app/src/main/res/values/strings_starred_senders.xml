@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Starred senders. The menu always names the address; %1$s is it, or in a notice the sender's name. -->
+    <string name="star_address">Star %1$s</string>
+    <string name="stop_starring_address">Stop starring %1$s</string>
+    <string name="starred_sender_added">%1$s added to starred senders</string>
+    <string name="starred_sender_removed">%1$s removed from starred senders</string>
+    <string name="starred_senders_full">You can have at most 500 starred senders</string>
+    <string name="starred_senders">Starred senders</string>
+    <string name="starred_senders_note">New mail from these people gets a star.</string>
+    <string name="starred_first_off">Starred first is off</string>
+    <string name="starred_first_off_note">Turn it on to see their mail in its own section at the top of the inbox.</string>
+    <string name="starred_turn_on">Turn on</string>
+    <string name="starred_senders_empty">No one yet</string>
+    <string name="starred_show_all">Show all</string>
+    <string name="starred_senders_empty_note">To add someone, touch and hold one of their emails and choose “Star …” with their address.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="star_address">Пометить: %1$s</string>
+    <string name="stop_starring_address">Больше не помечать: %1$s</string>
+    <string name="starred_sender_added">%1$s добавлен в помеченные отправители</string>
+    <string name="starred_sender_removed">%1$s удалён из помеченных отправителей</string>
+    <string name="starred_senders_full">Помеченных отправителей может быть не больше 500</string>
+    <string name="starred_senders">Помеченные отправители</string>
+    <string name="starred_senders_note">Новые письма от этих людей получают пометку.</string>
+    <string name="starred_first_off">«Сначала помеченные» выключено</string>
+    <string name="starred_first_off_note">Включите, чтобы видеть их письма в отдельном разделе вверху входящих.</string>
+    <string name="starred_turn_on">Включить</string>
+    <string name="starred_senders_empty">Пока никого</string>
+    <string name="starred_show_all">Показать все</string>
+    <string name="starred_senders_empty_note">Чтобы добавить человека, коснитесь его письма и удерживайте, затем выберите «Пометить: …» с его адресом.</string>
+</resources>

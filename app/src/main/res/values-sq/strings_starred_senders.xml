@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="star_address">Vendos yll: %1$s</string>
+    <string name="stop_starring_address">Mos i vendos më yll: %1$s</string>
+    <string name="starred_sender_added">%1$s u shtua te dërguesit me yll</string>
+    <string name="starred_sender_removed">%1$s u hoq nga dërguesit me yll</string>
+    <string name="starred_senders_full">Mund të kesh jo më shumë se 500 dërgues me yll</string>
+    <string name="starred_senders">Dërguesit me yll</string>
+    <string name="starred_senders_note">Email-et e reja nga këta persona marrin një yll.</string>
+    <string name="starred_first_off">Të preferuarat në krye është joaktive</string>
+    <string name="starred_first_off_note">Aktivizoje që t’i shohësh email-et e tyre në një seksion më vete në krye të hyrjeve.</string>
+    <string name="starred_turn_on">Aktivizo</string>
+    <string name="starred_senders_empty">Ende askush</string>
+    <string name="starred_show_all">Shfaq të gjitha</string>
+    <string name="starred_senders_empty_note">Për të shtuar dikë, prekni dhe mbani një nga email-et e tij dhe zgjidhni “Vendos yll: …” me adresën e tij.</string>
+</resources>

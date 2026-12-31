@@ -1,5 +1,15 @@
 package com.riangle.nimbra.features.inbox
 
+import com.riangle.nimbra.design.starredGround
+import com.riangle.nimbra.design.NimbraTheme
+import com.riangle.nimbra.design.NimbraTextStyle
+import com.riangle.nimbra.design.LocalRowGround
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -61,15 +71,20 @@ fun LazyListScope.threadSections(
     inDrafts: Boolean = false,
     ownCopies: Boolean = false,
     starred: List<ThreadRow>? = null,
+    /** The Starred section has its own ground (Starred senders on). */
+    starredMarked: Boolean = false,
+    /** Opens all the starred, under a section that lists the newest only. */
+    onShowAll: (() -> Unit)? = null,
     selecting: RowSelecting? = null,
     listsEveryAccount: Boolean = false,
     /** The group standing at a conversation, in its place (`senderGroupRows`). */
     groupRow: ((ThreadRow) -> (@Composable () -> Unit)?)? = null,
     headers: Boolean = true,
 ) {
-    fun rows(threads: List<ThreadRow>) = items(threads, key = { "${it.accountId}/${it.id}" }, contentType = { "row" }) { row ->
+    fun rows(threads: List<ThreadRow>, marked: Boolean = false) = items(threads, key = { "${it.accountId}/${it.id}" }, contentType = { "row" }) { row ->
+        val ground = if (marked) starredGround() else null
         groupRow?.invoke(row)?.let {
-            it()
+            CompositionLocalProvider(LocalRowGround provides ground) { it() }
             return@items
         }
         // Beside the thread (tablet, foldable): the thread shown there is highlighted.
@@ -86,7 +101,7 @@ fun LazyListScope.threadSections(
         val shownLabels = labels(row)
         val stripe = if (listsEveryAccount) LocalAccountStripes.current[key.accountId] else null
         val view = @Composable {
-            Box {
+            CompositionLocalProvider(LocalRowGround provides ground) { Box {
                 ThreadRowView(
                     row = row,
                     onClick = { if (selecting != null) selecting.toggle(key) else onOpen(row) },
@@ -106,7 +121,7 @@ fun LazyListScope.threadSections(
                     stripe = stripe,
                 )
                 if (items.isNotEmpty()) ThreadRowMenu(menuOpen, { menuOpen = false }, items)
-            }
+            } }
         }
         if (swipes == null || swiped == null) {
             view()
@@ -127,8 +142,11 @@ fun LazyListScope.threadSections(
     }
 
     if (starred != null) {
-        item(key = "header-starred", contentType = "header") { SectionHeaderRow(R.string.group_starred) }
-        rows(starred)
+        item(key = "header-starred", contentType = "header") {
+            Box(if (starredMarked) Modifier.fillMaxWidth().background(starredGround()) else Modifier) { SectionHeaderRow(R.string.group_starred) }
+        }
+        rows(starred, starredMarked)
+        if (onShowAll != null) item(key = "starred-show-all", contentType = "show-all") { ShowAllStarred(onShowAll) }
         if (groups.isNotEmpty()) {
             item(key = "header-everything-else", contentType = "header") { SectionHeaderRow(R.string.group_everything_else) }
         }
@@ -160,6 +178,18 @@ internal fun rowActions(items: List<RowMenuItem>, swipes: List<SwipeAction>): Li
             true
         }
     }
+}
+
+/** Under the Starred section's newest: opens the Starred mailbox. */
+@Composable
+private fun ShowAllStarred(onClick: () -> Unit) {
+    Text(
+        stringResource(R.string.starred_show_all),
+        style = NimbraTextStyle.Footnote.style,
+        color = NimbraTheme.colors.accent,
+        modifier = Modifier.fillMaxWidth().background(starredGround()).clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+    )
 }
 
 @Composable
