@@ -123,10 +123,12 @@ fun AppModel.selectionBeside(choice: ListChoice, before: List<ThreadKey>, select
     if (selected != null && !left && (older || state.isShown(selected, choice))) return selected
     // A starred one gone from the Starred section: the one Show all held moves into its place.
     if (choice == ListChoice.Inbox && state.starredSendersOn && selected != null) {
-        val index = before.indexOf(selected)
-        val now = state.threadKeys(choice)
-        val moved = now.getOrNull(index)?.takeIf { it !in before && state.thread(it)?.starred == true }
-        if (moved != null && now.take(index) == before.take(index)) return moved
+        // Among the starred only: unstarred mail may be dated between them.
+        fun starred(keys: List<ThreadKey>) = keys.filter { state.thread(it)?.starred == true }
+        val above = starred(before.take(before.indexOf(selected).coerceAtLeast(0)))
+        val now = starred(state.threadKeys(choice))
+        val moved = now.getOrNull(above.size)?.takeIf { it !in before }
+        if (moved != null && now.take(above.size) == above) return moved
     }
     // Of those around it, a group's too, the ones still shown.
     val around = if (selected in before) before.filter { state.isShown(it, choice) } else emptyList()

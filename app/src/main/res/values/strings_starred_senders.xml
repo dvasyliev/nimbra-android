@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Starred senders. The menu always names the address; %1$s is it, or in a notice the sender's name. -->
+    <!-- Starred senders. The menu always names the address; %1$s is it, in a notice too. -->
     <string name="star_address">Star %1$s</string>
     <string name="stop_starring_address">Stop starring %1$s</string>
     <string name="starred_sender_added">%1$s added to starred senders</string>

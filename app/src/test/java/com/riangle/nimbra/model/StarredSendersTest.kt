@@ -296,4 +296,15 @@ class StarredSendersTest {
         assertEquals(listOf("s1", "s2", "s3", "plain"), app.state.value.threadKeys(ListChoice.Inbox).map { it.threadId })
         assertEquals(7, app.state.value.threadKeys(ListChoice.Listing(inbox)).size)
     }
+
+    @Test fun doneOnTheThirdStarredSkipsUnstarredMailDatedBeforeTheOneThatMovesUp() = runTest {
+        fun at(id: String, seconds: Long, starred: Boolean = true) = row(id, seconds = seconds).copy(starred = starred)
+        val app = started(engine(), listOf(at("s1", 90), at("s2", 80), at("s3", 70), at("plain", 60, starred = false), at("s4", 50)))
+        starredFirst(app)
+        val open = ThreadKey("g1", "s3")
+        app.showsOpenThread(open)
+        val before = app.state.value.threadKeys(ListChoice.Inbox, open)
+        app.markDone(open)
+        assertEquals("s4", app.selectionBeside(ListChoice.Inbox, before, open, older = false)?.threadId)
+    }
 }
