@@ -84,6 +84,20 @@ val LocalOwnAddresses = staticCompositionLocalOf<Map<String, List<String>>> { em
  */
 data class RowPill(val name: String, val dot: Color, val icon: NimbraIcon? = null)
 
+/** The ground rows stand on where it is not the list's (the Starred section's). */
+val LocalRowGround = staticCompositionLocalOf<Color?> { null }
+
+@Composable
+internal fun rowGround(): Color = LocalRowGround.current ?: NimbraTheme.colors.bgList
+
+/** The Starred section's soft amber ground, with Starred senders on. */
+@Composable
+internal fun starredGround(): Color {
+    val colors = NimbraTheme.colors
+    val alpha = if (colors.bgList.luminance() < 0.5f) 0.09f else 0.06f
+    return colors.accentAmber.copy(alpha = alpha).compositeOver(colors.bgList)
+}
+
 /**
  * The kit's Thread Row: avatar (the sender's picture once found), sender, count and label,
  * time, then the subject on its own line and two lines of the latest message (Subject=Own
@@ -116,20 +130,6 @@ data class RowPill(val name: String, val dot: Color, val icon: NimbraIcon? = nul
  * [title] takes the names' place (Scheduled's "To: Ana"), the faces staying theirs. Without
  * [onClick] it is only shown (the mail a filter catches), on whatever is under it.
  */
-/** The ground rows stand on where it is not the list's (the Starred section's). */
-val LocalRowGround = staticCompositionLocalOf<Color?> { null }
-
-@Composable
-internal fun rowGround(): Color = LocalRowGround.current ?: NimbraTheme.colors.bgList
-
-/** The Starred section's soft amber ground, with Starred senders on. */
-@Composable
-internal fun starredGround(): Color {
-    val colors = NimbraTheme.colors
-    val alpha = if (colors.bgList.luminance() < 0.5f) 0.09f else 0.06f
-    return colors.accentAmber.copy(alpha = alpha).compositeOver(colors.bgList)
-}
-
 @Composable
 fun ThreadRowView(
     row: ThreadRow,

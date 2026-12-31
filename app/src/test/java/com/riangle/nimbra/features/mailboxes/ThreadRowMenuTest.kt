@@ -1,6 +1,10 @@
 package com.riangle.nimbra.features.mailboxes
 
 import com.riangle.nimbra.R
+import com.riangle.nimbra.core.Person
+import com.riangle.nimbra.features.inbox.groupMenuItems
+import com.riangle.nimbra.model.ListingKey
+import com.riangle.nimbra.model.SenderGroupRef
 import com.riangle.nimbra.core.Mailbox
 import com.riangle.nimbra.core.SplitCategory
 import com.riangle.nimbra.core.StarredSenderEntry
@@ -102,5 +106,18 @@ class ThreadRowMenuTest {
         val listed = on.copy(starredSenders = listOf(StarredSenderEntry("mira@example.com", 0)))
         assertEquals(1, rowMenuItems(listed, row("t1"), ThreadKey("g1", "t1"), Mailbox.Inbox, actions).count { it.text == R.string.stop_starring_address })
         assertEquals(0, rowMenuItems(on, row("t1"), ThreadKey("g1", "t1"), Mailbox.Drafts, actions).count { it.text == R.string.star_address })
+    }
+
+    @Test fun aGroupsStarNamesTheGroupsSender() {
+        val on = state.copy(preferences = standardPreferences.copy(starredSendersOn = true))
+        val mira = Person("Mira", "mira@example.com")
+        val newest = row("t2").copy(sender = "Bo", senderAddress = "bo@example.com", senders = listOf(Person("Bo", "bo@example.com"), mira))
+        var named: String? = null
+        val items = groupMenuItems(
+            on, SenderGroupRef(ListingKey("g1", Mailbox.Inbox), mira.address), listOf(newest, row("t1")),
+            markRead = {}, move = {}, ask = {}, toggleStarSender = { _, name -> named = name },
+        )
+        items.first { it.text == R.string.star_address }.run()
+        assertEquals("Mira", named)
     }
 }

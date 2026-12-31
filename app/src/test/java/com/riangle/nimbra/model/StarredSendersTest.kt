@@ -228,6 +228,32 @@ class StarredSendersTest {
         assertEquals(7, app.state.value.selectedThreads.size)
     }
 
+    @Test fun selectInTheColumnsInboxBarLeavesOutWhatShowAllHolds() = runTest {
+        val app = started(engine(), rows(6))
+        starredFirst(app)
+        app.beginSelectingIn(ListChoice.Inbox)
+        app.selectAll()
+        assertEquals(listOf("plain", "s1", "s2", "s3"), app.state.value.selectedThreads.map { it.first.threadId }.sorted())
+    }
+
+    @Test fun selectInTheColumnsFlatListTakesEveryRow() = runTest {
+        val app = started(engine(), rows(6))
+        starredFirst(app)
+        app.beginSelectingIn(ListChoice.Listing(inbox))
+        app.selectAll()
+        assertEquals(7, app.state.value.selectedThreads.size)
+    }
+
+    @Test fun doneOnAListedStarredOpensTheStarredThatMovesUp() = runTest {
+        val app = started(engine(), rows(4))
+        starredFirst(app)
+        val open = ThreadKey("g1", "s3")
+        app.showsOpenThread(open)
+        val before = app.state.value.threadKeys(ListChoice.Inbox, open)
+        app.markDone(open)
+        assertEquals("s4", app.selectionBeside(ListChoice.Inbox, before, open, older = false)?.threadId)
+    }
+
     @Test fun unreadCountsComeFromTheEngineNotTheTrimmedList() = runTest {
         val engine = engine().apply { counts["g1"] = listOf(LabelCount("INBOX", 6u, 7u)) }
         val app = started(engine, rows(6))

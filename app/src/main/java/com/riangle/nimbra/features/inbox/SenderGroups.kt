@@ -68,7 +68,7 @@ fun senderGroupRows(
                     markRead = { model.work.launch { model.markGroupRead(ref, group.threads) } },
                     move = { model.moveGroup(ref, group.threads) },
                     ask = { kind -> model.askGroup(kind, ref, group.threads) },
-                    toggleStarSender = { key -> model.toggleStarSenderOf(key, ref.sender, group.threads.firstOrNull()?.sender) },
+                    toggleStarSender = { key, name -> model.toggleStarSenderOf(key, ref.sender, name) },
                 ),
             )
         }

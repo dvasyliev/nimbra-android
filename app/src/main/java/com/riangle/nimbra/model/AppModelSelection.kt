@@ -65,6 +65,12 @@ fun AppModel.beginSelecting(key: ListingKey, thread: ThreadKey? = null, sender: 
     _state.update { it.copy(selection = ThreadSelection(key, setOfNotNull(thread), thread, sender, sectioned)) }
 }
 
+/** The list bar's Select, beside the thread (tablet, foldable). */
+fun AppModel.beginSelectingIn(choice: ListChoice) {
+    // The Inbox has a Starred section: only what it lists is taken.
+    beginSelecting(_state.value.listingKey(choice) ?: return, sectioned = choice == ListChoice.Inbox)
+}
+
 /** Cancel, Escape, or an action taken: nothing is picked any more. */
 fun AppModel.endSelecting() {
     if (_state.value.selection != null) _state.update { it.copy(selection = null) }

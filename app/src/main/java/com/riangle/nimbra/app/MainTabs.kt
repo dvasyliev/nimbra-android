@@ -200,13 +200,15 @@ fun MainTabs(model: AppModel, state: AppState) {
             spaceChanges++
         }
     }
-    // A tapped notification's thread opens in the Inbox, as a tap on its row does.
-    // Show all under the Starred section: that list over the Inbox, back returning to it.
+    // Show all under the Starred section: that mailbox on the Mailboxes tab, over its first page.
     LaunchedEffect(state.requestedList) {
         val key = state.requestedList ?: return@LaunchedEffect
+        if (tab != AppTab.Mailboxes) select(nav, AppTab.Mailboxes, tab, reselections)
+        nav.popBackStack(MailboxesRoute, inclusive = false)
         nav.navigate(MailboxRoute(key.accountId, key.mailbox.routeId))
         model.showedRequestedList()
     }
+    // A tapped notification's thread opens in the Inbox, as a tap on its row does.
     LaunchedEffect(state.notifications.notifiedThread) {
         val notified = state.notifications.notifiedThread ?: return@LaunchedEffect
         if (tab != AppTab.Inbox) select(nav, AppTab.Inbox, tab, reselections)

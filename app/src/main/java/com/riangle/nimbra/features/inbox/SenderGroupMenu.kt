@@ -13,6 +13,7 @@ import com.riangle.nimbra.model.GroupAsk
 import com.riangle.nimbra.model.SenderGroupRef
 import com.riangle.nimbra.model.actsAs
 import com.riangle.nimbra.model.canMoveGroup
+import com.riangle.nimbra.model.groupPerson
 import com.riangle.nimbra.model.isInboxLike
 
 /** A group row's menu: the list's row menu, for all the conversations it holds. */
@@ -23,14 +24,16 @@ internal fun groupMenuItems(
     markRead: () -> Unit,
     move: () -> Unit,
     ask: (GroupAsk.Kind) -> Unit,
-    toggleStarSender: (ThreadKey) -> Unit = {},
+    toggleStarSender: (ThreadKey, String) -> Unit = { _, _ -> },
 ): List<RowMenuItem> = buildList {
     val mailbox = state.actsAs(ref.key)
     if (threads.any { it.unread }) add(RowMenuItem(R.string.mark_as_read, 0, run = markRead))
     val newest = threads.firstOrNull()
     if (newest != null && state.starredSendersOn && mailbox != Mailbox.Drafts && "@" in ref.sender && !state.isOwnAddress(ref.sender)) {
         val text = if (state.isStarredSender(ref.sender)) R.string.stop_starring_address else R.string.star_address
-        add(RowMenuItem(text, 0, arg = ref.sender) { toggleStarSender(ThreadKey(newest.accountId ?: ref.key.accountId, newest.id)) })
+        add(RowMenuItem(text, 0, arg = ref.sender) {
+            toggleStarSender(ThreadKey(newest.accountId ?: ref.key.accountId, newest.id), groupPerson(ref.sender, threads).name)
+        })
     }
     if (canMoveGroup(ref, threads)) add(RowMenuItem(R.string.row_move_to, 0, run = move))
     if (mailbox.isInboxLike) add(RowMenuItem(R.string.row_mark_done, 0) { ask(GroupAsk.Kind.Done) })
