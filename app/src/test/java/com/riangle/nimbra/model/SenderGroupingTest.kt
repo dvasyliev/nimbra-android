@@ -7,6 +7,9 @@ import com.riangle.nimbra.model.FakeEngine.Companion.gmail
 import com.riangle.nimbra.model.FakeEngine.Companion.model
 import com.riangle.nimbra.model.FakeEngine.Companion.row
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -240,6 +243,67 @@ class SenderGroupingTest {
         model.wakeOlderMail(ref)
         model.loadOlderMail(ref)
         assertEquals(3, members(model).size)
+    }
+
+    @Test
+    fun theCountStaysExactAtAMailCheck() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.more[inbox] = older("o1")
+        model.loadMore(inbox)
+        assertFalse(model.state.value.hasOlderMail(ref))
+        engine.cached[inbox] = model.state.value.listings.getValue(inbox).threads
+        model.refreshInbox()
+        assertEquals(3, members(model).size)
+        assertFalse(model.state.value.hasOlderMail(ref))
+    }
+
+    /** The open group with its end on screen, as SenderGroupScreen follows it. */
+    private fun TestScope.showing(model: AppModel) {
+        model.openSenderGroup(ref)
+        backgroundScope.launch { model.followOlderMail(ref) }
+        backgroundScope.launch {
+            model.state.map { it.groupSearches[ref]?.step ?: 0 }.distinctUntilChanged().collectLatest { model.loadOlderMail(ref) }
+        }
+        testScheduler.runCurrent()
+    }
+
+    private fun asked(engine: FakeEngine) = engine.calls.count { it.startsWith("senderThreads ") }
+
+    @Test
+    fun anOpenGroupAsksAgainOnceBackOnline() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = older("o1")
+        engine.failing["senderThreads"] = NimbraException.Offline()
+        showing(model)
+        // Not while offline, whatever else changes.
+        model.setInboxFilter(InboxFilter.All)
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals(1, asked(engine))
+        assertTrue(model.state.value.groupSearches.getValue(ref).isOffline)
+        // Back, and gone again as it asks: once more, and no further.
+        model.refresh(inbox)
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals(2, asked(engine))
+        assertTrue(model.state.value.groupSearches.getValue(ref).isOffline)
+        engine.failing.remove("senderThreads")
+        model.refresh(inbox)
+        testScheduler.runCurrent()
+        assertEquals(3, asked(engine))
+        assertFalse(model.state.value.groupSearches.getValue(ref).isOffline)
+        assertEquals(listOf("s2", "s1", "o1"), ids(members(model)))
+    }
+
+    @Test
+    fun backOnlineAnAccountThatRestsWaitsForAScroll() = runTest {
+        val (model, engine) = started(next = "2")
+        engine.senderPages["g1 first"] = ThreadPage(emptyList(), "p2")
+        showing(model)
+        assertEquals(1, asked(engine))
+        model._state.update { it.copy(isOffline = true) }
+        testScheduler.runCurrent()
+        model.refresh(inbox)
+        testScheduler.runCurrent()
+        assertEquals(1, asked(engine))
     }
 
     @Test

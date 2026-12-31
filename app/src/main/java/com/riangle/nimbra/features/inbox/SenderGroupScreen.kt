@@ -47,6 +47,7 @@ import com.riangle.nimbra.model.ThreadGroup
 import com.riangle.nimbra.model.actsAs
 import com.riangle.nimbra.model.beginSelecting
 import com.riangle.nimbra.model.closeSenderGroup
+import com.riangle.nimbra.model.followOlderMail
 import com.riangle.nimbra.model.groupPerson
 import com.riangle.nimbra.model.hasOlderMail
 import com.riangle.nimbra.model.isSelecting
@@ -92,6 +93,7 @@ fun SenderGroupScreen(
     val selecting = swipes.selecting
     SelectsThreads(state, key, selecting)
     val list = rememberLazyListState()
+    LaunchedEffect(ref) { model.followOlderMail(ref) }
     // A scroll with the end showing asks again what rested.
     LaunchedEffect(ref) {
         snapshotFlow { list.isScrollInProgress && list.layoutInfo.visibleItemsInfo.any { it.key == END } }

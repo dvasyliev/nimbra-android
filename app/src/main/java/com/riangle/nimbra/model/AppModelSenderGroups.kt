@@ -158,6 +158,14 @@ fun AppModel.wakeOlderMail(ref: SenderGroupRef) {
     updateSearch(ref) { it.copy(isOffline = false, resting = emptySet(), step = it.step + 1) }
 }
 
+/** While the group is open: once back online, what stopped offline is asked for again. */
+suspend fun AppModel.followOlderMail(ref: SenderGroupRef) {
+    state.collect { state ->
+        if (state.isOffline || state.groupSearches[ref]?.isOffline != true) return@collect
+        updateSearch(ref) { it.copy(isOffline = false, step = it.step + 1) }
+    }
+}
+
 /** Asks for one more page of the sender's conversations. Network. */
 suspend fun AppModel.loadOlderMail(ref: SenderGroupRef) {
     val state = _state.value
