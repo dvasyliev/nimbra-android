@@ -307,4 +307,70 @@ class StarredSendersTest {
         app.markDone(open)
         assertEquals("s4", app.selectionBeside(ListChoice.Inbox, before, open, older = false)?.threadId)
     }
+
+    // Moving on beside the list (tablet, foldable): the rows as the Inbox draws them
+
+    /** By date: s1, p1, s2, p2, s3. Drawn: s1, s2, s3 in the section, then p1, p2. */
+    private fun mixed() = listOf("s1", "p1", "s2", "p2", "s3")
+        .mapIndexed { index, id -> row(id, seconds = 90L - index).copy(starred = id.startsWith("s")) }
+
+    private fun AppModel.beside(id: String) = state.value.threadKeys(ListChoice.Inbox, ThreadKey("g1", id))
+
+    private suspend fun TestScope.opensAfter(id: String, engine: FakeEngine = engine(), action: suspend AppModel.(ThreadKey) -> Unit): String? {
+        val app = started(engine, mixed())
+        starredFirst(app)
+        val open = ThreadKey("g1", id)
+        app.showsOpenThread(open)
+        val before = app.beside(id)
+        app.action(open)
+        return app.selectionBeside(ListChoice.Inbox, before, open, older = false)?.threadId
+    }
+
+    @Test fun doneOnTheFirstStarredOpensTheOneDrawnUnderIt() = runTest {
+        assertEquals("s2", opensAfter("s1") { markDoneFromThread(it) })
+    }
+
+    @Test fun doneOnTheSecondStarredOpensTheOneDrawnUnderIt() = runTest {
+        assertEquals("s3", opensAfter("s2") { markDoneFromThread(it) })
+    }
+
+    @Test fun doneOnTheLastStarredOpensTheFirstOfTheRest() = runTest {
+        assertEquals("p1", opensAfter("s3") { markDoneFromThread(it) })
+    }
+
+    @Test fun snoozeOnAStarredOpensTheOneDrawnUnderIt() = runTest {
+        assertEquals("s2", opensAfter("s1") { snooze(it, 1_900_000_000_000) })
+    }
+
+    @Test fun trashOnAStarredOpensTheOneDrawnUnderIt() = runTest {
+        assertEquals("s3", opensAfter("s2") { trash(it) })
+    }
+
+    @Test fun spamOnAStarredOpensTheOneDrawnUnderIt() = runTest {
+        assertEquals("s2", opensAfter("s1") { reportSpam(it) })
+    }
+
+    @Test fun nextAndPreviousGoThroughTheRowsAsDrawn() = runTest {
+        val app = started(engine(), mixed())
+        starredFirst(app)
+        fun around(id: String) = neighbours(app.beside(id), ThreadKey("g1", id)).let { it.first?.threadId to it.second?.threadId }
+        assertEquals(null to "s2", around("s1"))
+        assertEquals("s1" to "s3", around("s2"))
+        assertEquals("s3" to "p2", around("p1"))
+    }
+
+    @Test fun groupedBySenderTheColumnGoesThroughTheStarredFirstToo() = runTest {
+        val engine = engine().apply { prefs = prefs.copy(groupBySender = true) }
+        val app = started(engine, mixed())
+        starredFirst(app)
+        // p1 and p2 are one group: it stands after the starred, where p1 was opened from.
+        assertEquals(listOf("s1", "s2", "s3", "p1"), app.beside("p1").map { it.threadId })
+    }
+
+    @Test fun withTheFeatureOffTheColumnGoesByDateAsBefore() = runTest {
+        val app = started(engine(on = false), mixed())
+        starredFirst(app)
+        assertEquals(listOf("s1", "p1", "s2", "p2", "s3"), app.beside("s1").map { it.threadId })
+        assertEquals("p1", opensAfter("s1", engine(on = false)) { markDoneFromThread(it) })
+    }
 }

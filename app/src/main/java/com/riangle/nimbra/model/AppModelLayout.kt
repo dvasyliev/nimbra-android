@@ -40,20 +40,23 @@ fun AppState.listingKey(choice: ListChoice): ListingKey? = when (choice) {
 /**
  * The key of each thread a list column shows, in its order, as the column beside it goes
  * through them from [beside]: an open group's when it is one of them, else those with a row of
- * their own, [beside] standing where its group does.
+ * their own, [beside] standing where its group does. With Starred senders on, the Inbox's
+ * starred come first, as it draws them.
  */
 fun AppState.threadKeys(choice: ListChoice, beside: ThreadKey? = null): List<ThreadKey> {
     val listing = listingKey(choice)
     fun key(row: ThreadRow) = ThreadKey(row.accountId ?: listing?.accountId.orEmpty(), row.id)
     // The Inbox leaves some starred mail to Show all.
     val rows = threads(choice).let { if (choice == ListChoice.Inbox) listedInInbox(it) else it }
-    if (listing == null || !groupsBySender) return rows.map(::key)
+    val starredOnTop = choice == ListChoice.Inbox && starredSendersOn && inboxType == InboxType.StarredFirst
+    fun <T> asDrawn(list: List<T>, row: (T) -> ThreadRow) = if (starredOnTop) list.sortedBy { !row(it).starred } else list
+    if (listing == null || !groupsBySender) return asDrawn(rows) { it }.map(::key)
     openGroup?.takeIf { it.key == listing }?.let { open ->
         val members = members(open.sender, listing, openGroupRows).map(::key)
         // From the one left, on in the list.
         if (beside == null || (members.size > 1 && beside in members)) return members
     }
-    return entries(listing, rows).mapNotNull { entry ->
+    return asDrawn(entries(listing, rows)) { it.thread }.mapNotNull { entry ->
         when (entry) {
             is ListEntry.Conversation -> key(entry.thread)
             is ListEntry.Group -> beside?.takeIf { it in entry.threads.map(::key) }

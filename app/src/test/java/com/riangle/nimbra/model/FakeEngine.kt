@@ -290,7 +290,7 @@ class FakeEngine(var accountList: List<Account> = emptyList()) : MailEngine by u
 
     override fun senderGroups(accountId: String?, mailbox: Mailbox, options: GroupOptions, rows: List<ThreadRow>): List<SenderGroup> {
         called("senderGroups", accountId ?: "all", mailbox.routeId, rows.size)
-        return rows.filterNot { options.unreadOnly && !it.unread }
+        return rows.filterNot { (options.unreadOnly && !it.unread) || (options.starredApart && it.starred) }
             .groupBy { it.senderAddress.orEmpty() }
             .filter { it.key.isNotEmpty() && it.value.size > 1 }
             .map { (sender, threads) -> SenderGroup(sender, threads.sortedByDescending { it.timestampMs }) }
