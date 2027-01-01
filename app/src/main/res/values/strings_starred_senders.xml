@@ -6,14 +6,13 @@
     <string name="starred_sender_added">%1$s added to starred senders</string>
     <string name="starred_sender_removed">%1$s removed from starred senders</string>
     <string name="starred_senders_full">You can have at most 500 starred senders</string>
+    <string name="star_header">STAR</string>
+    <string name="starred_sender_list">Starred sender list</string>
     <string name="starred_senders">Starred senders</string>
     <string name="starred_senders_note">New mail from the people you pick gets a star.</string>
     <string name="auto_star_senders">Auto-star selected senders</string>
     <string name="collapse_starred">Collapse starred emails</string>
     <string name="collapse_starred_note">Only the newest show, with Show all for the rest. Off, the section lists every one.</string>
-    <string name="starred_first_off">Starred first is off</string>
-    <string name="starred_first_off_note">Turn it on to see their mail in its own section at the top of the inbox.</string>
-    <string name="starred_turn_on">Turn on</string>
     <string name="starred_senders_empty">No one yet</string>
     <string name="starred_show_all">Show all</string>
     <string name="starred_senders_empty_note">To add someone, touch and hold one of their emails and choose “Star …” with their address.</string>

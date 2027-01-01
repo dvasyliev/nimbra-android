@@ -44,9 +44,10 @@ import com.riangle.nimbra.model.standardPreferences
 /**
  * 08 · Settings · Appearance (iOS: AppearanceSettingsView): the theme (the phone's, light or
  * dark, for the whole app) and its colors, what Inbox zero shows (the sun and the moon, or
- * Classic), the layout (the size of mail text, Inbox type, the order of a conversation, the
- * subject's line in a list, account colors, senders' pictures) and how mail is shown: its
- * original formatting, dark emails, remote images, and when a thread counts as read.
+ * Classic), the layout (the size of mail text, the order of a conversation, the subject's
+ * line in a list, account colors, senders' pictures), everything about the star (Inbox type,
+ * starred senders) and how mail is shown: its original formatting, dark emails, remote
+ * images, and when a thread counts as read.
  */
 @Composable
 fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPage) -> Unit, onBack: () -> Unit) {
@@ -98,24 +99,6 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
                 icon = NimbraIcon.Type,
                 divider = false,
             )
-            MenuRow(
-                stringResource(R.string.inbox_type),
-                selection = state.inboxType,
-                options = InboxType.entries.map { it to stringResource(it.label) },
-                onSelect = { model.setInboxType(it) },
-                icon = NimbraIcon.Star,
-            )
-            // Only Starred first has a section to cut.
-            if (state.inboxType == InboxType.StarredFirst) {
-                ToggleRow(
-                    stringResource(R.string.collapse_starred), state.collapseStarred,
-                    { on -> model.setPreference { it.copy(collapseStarred = on) } }, icon = NimbraIcon.Star,
-                )
-            }
-            ListRow(stringResource(R.string.starred_senders), icon = NimbraIcon.Star, onClick = { open(SettingsPage.StarredSenders) }) {
-                ListRowValue(stringResource(if (state.starredSendersOn) R.string.setting_on else R.string.setting_off))
-                ListRowChevron()
-            }
             ToggleRow(
                 stringResource(R.string.group_conversations), preferences.conversations,
                 { on -> model.setPreference { it.copy(conversations = on) } }, icon = NimbraIcon.Mail,
@@ -144,9 +127,17 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
         }
         // The size applies to the text of emails only: the rest of the app follows the phone's font size.
         GroupFootnote(stringResource(R.string.text_size_footnote))
-        if (state.inboxType == InboxType.StarredFirst) GroupFootnote(stringResource(R.string.collapse_starred_note))
         GroupFootnote(stringResource(R.string.group_conversations_footnote))
         GroupFootnote(stringResource(R.string.group_mail_by_sender_footnote))
+
+        SettingsHeader(stringResource(R.string.star_header))
+        GroupCard {
+            for (row in StarSettingsRow.shown(starredFirst = state.inboxType == InboxType.StarredFirst, autoStar = state.starredSendersOn)) {
+                StarRow(row, model, state, open)
+            }
+        }
+        if (state.inboxType == InboxType.StarredFirst) GroupFootnote(stringResource(R.string.collapse_starred_note))
+        GroupFootnote(stringResource(R.string.starred_senders_note))
 
         SettingsHeader(stringResource(R.string.reading_header))
         GroupCard {
@@ -186,5 +177,31 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
             )
         }
         GroupFootnote(stringResource(R.string.reading_footnote))
+    }
+}
+
+@Composable
+private fun StarRow(row: StarSettingsRow, model: AppModel, state: AppState, open: (SettingsPage) -> Unit) {
+    when (row) {
+        StarSettingsRow.Type -> MenuRow(
+            stringResource(R.string.inbox_type),
+            selection = state.inboxType,
+            options = InboxType.entries.map { it to stringResource(it.label) },
+            onSelect = { model.setInboxType(it) },
+            icon = NimbraIcon.Star,
+            divider = false,
+        )
+        StarSettingsRow.Collapse -> ToggleRow(
+            stringResource(R.string.collapse_starred), state.collapseStarred,
+            { on -> model.setPreference { it.copy(collapseStarred = on) } }, icon = NimbraIcon.Star,
+        )
+        StarSettingsRow.AutoStar -> ToggleRow(
+            stringResource(R.string.auto_star_senders), state.starredSendersOn,
+            { on -> model.setPreference { it.copy(starredSendersOn = on) } }, icon = NimbraIcon.Star,
+        )
+        StarSettingsRow.SenderList -> ListRow(stringResource(R.string.starred_sender_list), icon = NimbraIcon.Users, onClick = { open(SettingsPage.StarredSenders) }) {
+            ListRowValue("%,d".format(state.starredSenders.size))
+            ListRowChevron()
+        }
     }
 }

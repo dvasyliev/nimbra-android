@@ -5,14 +5,13 @@
     <string name="starred_sender_added">已將 %1$s 加入星號寄件人</string>
     <string name="starred_sender_removed">已將 %1$s 從星號寄件人移除</string>
     <string name="starred_senders_full">星號寄件人最多 500 位</string>
+    <string name="star_header">星號</string>
+    <string name="starred_sender_list">星號寄件人清單</string>
     <string name="starred_senders">星號寄件人</string>
     <string name="starred_senders_note">這些人寄來的新郵件會加上星號。</string>
     <string name="auto_star_senders">自動為所選寄件人加星號</string>
     <string name="collapse_starred">收合星號郵件</string>
     <string name="collapse_starred_note">僅顯示最新的郵件，其餘可透過「全部顯示」查看。關閉後，該區段會列出所有郵件。</string>
-    <string name="starred_first_off">「已加星號優先」已關閉</string>
-    <string name="starred_first_off_note">開啟後，這些人的郵件會顯示在收件匣頂端的獨立區段。</string>
-    <string name="starred_turn_on">開啟</string>
     <string name="starred_senders_empty">尚無寄件人</string>
     <string name="starred_show_all">顯示全部</string>
     <string name="starred_senders_empty_note">要加入某人，請按住其中一封郵件，然後選擇帶有其地址的「為…加星號」。</string>
