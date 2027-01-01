@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // Starred senders (iOS: AppModel+StarredSenders.swift): Star and Stop starring with their
-// Undo, and the Starred section that lists the newest only. New mail is starred by the
-// engine, which also takes a blocked sender off the list and brings an unblocked one back.
+// Undo, and the Starred section, which Collapse starred emails cuts to the newest. New mail
+// is starred by the engine, which also takes a blocked sender off the list and brings an unblocked one back.
 
-/** The Starred section's newest conversations listed, with Starred senders on. */
+/** The Starred section's newest conversations listed, with Collapse starred emails on. */
 const val STARRED_SHOWN = 3
 
 /** The engine's most senders on the list. */
@@ -27,6 +27,8 @@ suspend fun AppModel.loadStarredSenders() {
 }
 
 val AppState.starredSendersOn: Boolean get() = preferences?.starredSendersOn == true
+
+val AppState.collapseStarred: Boolean get() = preferences?.collapseStarred == true
 
 fun AppState.isStarredSender(address: String): Boolean =
     starredSenders.any { it.address.equals(address, ignoreCase = true) }
@@ -108,7 +110,8 @@ fun AppModel.showsOpenThread(key: ThreadKey?) {
 
 /**
  * The Inbox as it lists ([ThreadGroup.inbox]): with Starred senders on, the Starred section
- * has the newest only, and the open and [picked] conversations.
+ * has its own ground; with Collapse starred emails on, it has the newest only, and the open
+ * and [picked] conversations.
  */
 fun AppState.inboxLayout(
     threads: List<ThreadRow>,
@@ -118,12 +121,14 @@ fun AppState.inboxLayout(
 ): InboxLayout {
     val layout = ThreadGroup.inbox(threads, starredFirst = inboxType == InboxType.StarredFirst, now = now, zone = zone)
     val starred = layout.starred
-    if (!starredSendersOn || starred == null) return layout
+    if (starred == null) return layout
+    val marked = layout.copy(isStarredMarked = starredSendersOn)
+    if (!collapseStarred) return marked
     val listed = starred.filterIndexed { index, row ->
         val key = ThreadKey(row.accountId ?: inboxKey?.accountId.orEmpty(), row.id)
         index < STARRED_SHOWN || key == openInList || key in picked
     }
-    return layout.copy(starred = listed, isStarredMarked = true, hasMoreStarred = starred.size > STARRED_SHOWN)
+    return marked.copy(starred = listed, hasMoreStarred = starred.size > STARRED_SHOWN)
 }
 
 /** [threads] of [key]'s Inbox without those the Starred section leaves to Show all. */
@@ -134,14 +139,27 @@ fun AppState.listedInInbox(threads: List<ThreadRow>): List<ThreadRow> {
     return threads.filter { !it.starred || (it.accountId to it.id) in shown }
 }
 
-/** Show all under the Starred section: the Starred mailbox of the inbox shown. */
+/** Show all under the Starred section: the Starred mailbox of the inbox shown, under its filter. */
 fun AppModel.showAllStarred() {
     val inbox = _state.value.inboxKey ?: return
     val key = if (inbox.isEveryAccount) ListingKey.every(Mailbox.Starred) else ListingKey(inbox.accountId, Mailbox.Starred)
-    _state.update { it.copy(requestedList = key) }
+    _state.update { it.copy(requestedList = key, unreadStarred = key.takeIf { _ -> it.inboxFilter == InboxFilter.Unread }) }
 }
 
 /** A layout showed the list asked for. */
 fun AppModel.showedRequestedList() {
     if (_state.value.requestedList != null) _state.update { it.copy(requestedList = null) }
+}
+
+/** The filter a mailbox's list has: the Unread one only in the Starred list Show all opened under it. */
+fun AppState.listFilter(key: ListingKey): InboxFilter = if (key == unreadStarred) inboxFilter else InboxFilter.All
+
+/** Show all over that Starred list: every starred one again. */
+fun AppModel.showAllInStarred() {
+    _state.update { it.copy(unreadStarred = null) }
+}
+
+/** The mailbox a layout lists now, a thread over it or not; null for its first page. Left, the Starred list is unfiltered. */
+fun AppModel.showsMailboxList(key: ListingKey?) {
+    if (_state.value.unreadStarred.let { it != null && it != key }) showAllInStarred()
 }

@@ -46,7 +46,7 @@ fun StarredSendersScreen(model: AppModel, state: AppState, onBack: () -> Unit) {
     SettingsScreen(stringResource(R.string.starred_senders), SheetLeading.Back, onBack) {
         GroupCard {
             ToggleRow(
-                stringResource(R.string.starred_senders), state.starredSendersOn,
+                stringResource(R.string.auto_star_senders), state.starredSendersOn,
                 { on -> model.setPreference { it.copy(starredSendersOn = on) } }, icon = NimbraIcon.Star, divider = false,
             )
         }

@@ -1,6 +1,7 @@
 package com.riangle.nimbra.app.regular
 
 import com.riangle.nimbra.model.showedRequestedList
+import com.riangle.nimbra.model.showsMailboxList
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -177,6 +178,7 @@ fun RegularSplitView(model: AppModel, state: AppState, window: WindowShape, onSe
     LaunchedEffect(list) {
         (list as? ListChoice.Listing)?.let { if (state.isInboxZero(it)) model.refreshMailbox(it.key) }
     }
+    LaunchedEffect(list) { model.showsMailboxList((list as? ListChoice.Listing)?.key) }
     // Show all under the Starred section.
     LaunchedEffect(state.requestedList) {
         val key = state.requestedList ?: return@LaunchedEffect

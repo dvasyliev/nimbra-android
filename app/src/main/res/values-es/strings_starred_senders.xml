@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Puedes tener como máximo 500 remitentes destacados</string>
     <string name="starred_senders">Remitentes destacados</string>
     <string name="starred_senders_note">El correo nuevo de estas personas recibe una estrella.</string>
+    <string name="auto_star_senders">Destacar automáticamente a remitentes elegidos</string>
+    <string name="collapse_starred">Contraer los correos destacados</string>
+    <string name="collapse_starred_note">Solo se ven los más recientes, con «Mostrar todo» para el resto. Si está desactivado, la sección los muestra todos.</string>
     <string name="starred_first_off">Destacados primero está desactivado</string>
     <string name="starred_first_off_note">Actívalo para ver su correo en una sección propia en la parte superior de la bandeja de entrada.</string>
     <string name="starred_turn_on">Activar</string>

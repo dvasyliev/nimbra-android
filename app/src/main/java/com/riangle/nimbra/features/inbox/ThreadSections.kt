@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.riangle.nimbra.R
@@ -146,7 +147,9 @@ fun LazyListScope.threadSections(
             Box(if (starredMarked) Modifier.fillMaxWidth().background(starredGround()) else Modifier) { SectionHeaderRow(R.string.group_starred) }
         }
         rows(starred, starredMarked)
-        if (onShowAll != null) item(key = "starred-show-all", contentType = "show-all") { ShowAllStarred(onShowAll) }
+        if (onShowAll != null) item(key = "starred-show-all", contentType = "show-all") {
+            ShowAllButton(onShowAll, Modifier.background(starredGround()))
+        }
         if (groups.isNotEmpty()) {
             item(key = "header-everything-else", contentType = "header") { SectionHeaderRow(R.string.group_everything_else) }
         }
@@ -180,15 +183,16 @@ internal fun rowActions(items: List<RowMenuItem>, swipes: List<SwipeAction>): Li
     }
 }
 
-/** Under the Starred section's newest: opens the Starred mailbox. */
+/** Show all, centred: under the Starred section's newest, and over a Starred list of the unread only. */
 @Composable
-private fun ShowAllStarred(onClick: () -> Unit) {
+internal fun ShowAllButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.starred_show_all),
         style = NimbraTextStyle.Footnote.style,
         color = NimbraTheme.colors.accent,
-        modifier = Modifier.fillMaxWidth().background(starredGround()).clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     )
 }
 

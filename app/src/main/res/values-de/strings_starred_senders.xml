@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Du kannst höchstens 500 markierte Absender haben</string>
     <string name="starred_senders">Markierte Absender</string>
     <string name="starred_senders_note">Neue E-Mails dieser Personen erhalten einen Stern.</string>
+    <string name="auto_star_senders">Ausgewählte Absender automatisch mit Stern markieren</string>
+    <string name="collapse_starred">Markierte E-Mails einklappen</string>
+    <string name="collapse_starred_note">Nur die neuesten werden angezeigt, den Rest zeigt „Alle zeigen“. Wenn deaktiviert, führt der Abschnitt alle auf.</string>
     <string name="starred_first_off">„Markierte zuerst“ ist aus</string>
     <string name="starred_first_off_note">Schalte es ein, um ihre E-Mails in einem eigenen Abschnitt oben im Posteingang zu sehen.</string>
     <string name="starred_turn_on">Einschalten</string>

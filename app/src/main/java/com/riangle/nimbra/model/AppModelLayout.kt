@@ -25,7 +25,7 @@ sealed interface ListChoice {
 /** The threads a list column shows, in its order (the inbox as its filter lets through). */
 fun AppState.threads(choice: ListChoice): List<ThreadRow> = when (choice) {
     ListChoice.Inbox -> inboxFilter.apply(inboxListing?.threads.orEmpty())
-    is ListChoice.Listing -> listings[choice.key]?.threads.orEmpty()
+    is ListChoice.Listing -> listFilter(choice.key).apply(listings[choice.key]?.threads.orEmpty())
     is ListChoice.Gatekeeper -> waiting(choice.accountId)
     is ListChoice.Scheduled, ListChoice.Templates -> emptyList()
 }
@@ -40,15 +40,15 @@ fun AppState.listingKey(choice: ListChoice): ListingKey? = when (choice) {
 /**
  * The key of each thread a list column shows, in its order, as the column beside it goes
  * through them from [beside]: an open group's when it is one of them, else those with a row of
- * their own, [beside] standing where its group does. With Starred senders on, the Inbox's
- * starred come first, as it draws them.
+ * their own, [beside] standing where its group does. With Starred senders or Collapse
+ * starred emails on, the Inbox's starred come first, as it draws them.
  */
 fun AppState.threadKeys(choice: ListChoice, beside: ThreadKey? = null): List<ThreadKey> {
     val listing = listingKey(choice)
     fun key(row: ThreadRow) = ThreadKey(row.accountId ?: listing?.accountId.orEmpty(), row.id)
     // The Inbox leaves some starred mail to Show all.
     val rows = threads(choice).let { if (choice == ListChoice.Inbox) listedInInbox(it) else it }
-    val starredOnTop = choice == ListChoice.Inbox && starredSendersOn && inboxType == InboxType.StarredFirst
+    val starredOnTop = choice == ListChoice.Inbox && (starredSendersOn || collapseStarred) && inboxType == InboxType.StarredFirst
     fun <T> asDrawn(list: List<T>, row: (T) -> ThreadRow) = if (starredOnTop) list.sortedBy { !row(it).starred } else list
     if (listing == null || !groupsBySender) return asDrawn(rows) { it }.map(::key)
     openGroup?.takeIf { it.key == listing }?.let { open ->
@@ -125,7 +125,7 @@ fun AppModel.selectionBeside(choice: ListChoice, before: List<ThreadKey>, select
     val left = selected != null && older && hasLeft(selected, choice)
     if (selected != null && !left && (older || state.isShown(selected, choice))) return selected
     // A starred one gone from the Starred section: the one Show all held moves into its place.
-    if (choice == ListChoice.Inbox && state.starredSendersOn && selected != null) {
+    if (choice == ListChoice.Inbox && (state.starredSendersOn || state.collapseStarred) && selected != null) {
         // Among the starred only: unstarred mail may be dated between them.
         fun starred(keys: List<ThreadKey>) = keys.filter { state.thread(it)?.starred == true }
         val above = starred(before.take(before.indexOf(selected).coerceAtLeast(0)))

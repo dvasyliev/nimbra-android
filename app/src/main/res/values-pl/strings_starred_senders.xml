@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Możesz mieć najwyżej 500 nadawców z gwiazdką</string>
     <string name="starred_senders">Nadawcy z gwiazdką</string>
     <string name="starred_senders_note">Nowa poczta od tych osób dostaje gwiazdkę.</string>
+    <string name="auto_star_senders">Automatyczna gwiazdka dla wybranych nadawców</string>
+    <string name="collapse_starred">Zwijaj wiadomości z gwiazdką</string>
+    <string name="collapse_starred_note">Widać tylko najnowsze, a resztę pokazuje „Pokaż wszystkie”. Po wyłączeniu sekcja zawiera wszystkie.</string>
     <string name="starred_first_off">Opcja Najpierw z gwiazdką jest wyłączona</string>
     <string name="starred_first_off_note">Włącz ją, aby widzieć ich pocztę w osobnej sekcji na górze skrzynki odbiorczej.</string>
     <string name="starred_turn_on">Włącz</string>

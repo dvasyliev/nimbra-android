@@ -1,6 +1,7 @@
 package com.riangle.nimbra.features.settings
 
 import com.riangle.nimbra.model.starredSendersOn
+import com.riangle.nimbra.model.collapseStarred
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,6 +105,13 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
                 onSelect = { model.setInboxType(it) },
                 icon = NimbraIcon.Star,
             )
+            // Only Starred first has a section to cut.
+            if (state.inboxType == InboxType.StarredFirst) {
+                ToggleRow(
+                    stringResource(R.string.collapse_starred), state.collapseStarred,
+                    { on -> model.setPreference { it.copy(collapseStarred = on) } }, icon = NimbraIcon.Star,
+                )
+            }
             ListRow(stringResource(R.string.starred_senders), icon = NimbraIcon.Star, onClick = { open(SettingsPage.StarredSenders) }) {
                 ListRowValue(stringResource(if (state.starredSendersOn) R.string.setting_on else R.string.setting_off))
                 ListRowChevron()
@@ -136,6 +144,7 @@ fun AppearanceSettingsScreen(model: AppModel, state: AppState, open: (SettingsPa
         }
         // The size applies to the text of emails only: the rest of the app follows the phone's font size.
         GroupFootnote(stringResource(R.string.text_size_footnote))
+        if (state.inboxType == InboxType.StarredFirst) GroupFootnote(stringResource(R.string.collapse_starred_note))
         GroupFootnote(stringResource(R.string.group_conversations_footnote))
         GroupFootnote(stringResource(R.string.group_mail_by_sender_footnote))
 

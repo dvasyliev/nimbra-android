@@ -6,7 +6,10 @@
     <string name="starred_sender_removed">%1$s вилучено з відправників із зірочкою</string>
     <string name="starred_senders_full">Відправників із зірочкою може бути щонайбільше 500</string>
     <string name="starred_senders">Відправники із зірочкою</string>
-    <string name="starred_senders_note">Нові листи від цих людей отримують зірочку.</string>
+    <string name="starred_senders_note">Нові листи від вибраних вами людей отримують зірочку.</string>
+    <string name="auto_star_senders">Автоматична зірочка для вибраних відправників</string>
+    <string name="collapse_starred">Згортати листи із зірочкою</string>
+    <string name="collapse_starred_note">Видно лише найновіші, решту відкриває Показати всі. Коли вимкнено, у секції всі листи.</string>
     <string name="starred_first_off">«Спершу із зірочкою» вимкнено</string>
     <string name="starred_first_off_note">Увімкніть, щоб бачити їхні листи в окремому розділі вгорі вхідних.</string>
     <string name="starred_turn_on">Увімкнути</string>

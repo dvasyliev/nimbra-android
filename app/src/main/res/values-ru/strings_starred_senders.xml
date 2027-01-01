@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Помеченных отправителей может быть не больше 500</string>
     <string name="starred_senders">Помеченные отправители</string>
     <string name="starred_senders_note">Новые письма от этих людей получают пометку.</string>
+    <string name="auto_star_senders">Автоматическая звёздочка для выбранных отправителей</string>
+    <string name="collapse_starred">Сворачивать помеченные письма</string>
+    <string name="collapse_starred_note">Видны только самые новые, остальные открывает «Показать все». Если выключено, в разделе все письма.</string>
     <string name="starred_first_off">«Сначала помеченные» выключено</string>
     <string name="starred_first_off_note">Включите, чтобы видеть их письма в отдельном разделе вверху входящих.</string>
     <string name="starred_turn_on">Включить</string>

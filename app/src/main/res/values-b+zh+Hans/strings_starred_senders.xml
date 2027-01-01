@@ -7,6 +7,9 @@
     <string name="starred_senders_full">星标发件人最多 500 个</string>
     <string name="starred_senders">星标发件人</string>
     <string name="starred_senders_note">这些人发来的新邮件会加上星标。</string>
+    <string name="auto_star_senders">自动为所选发件人加星标</string>
+    <string name="collapse_starred">折叠星标邮件</string>
+    <string name="collapse_starred_note">仅显示最新的邮件，其余可通过“全部显示”查看。关闭后，该分区会列出所有邮件。</string>
     <string name="starred_first_off">“星标优先”已关闭</string>
     <string name="starred_first_off_note">打开后，这些人的邮件会显示在收件箱顶部的单独分区中。</string>
     <string name="starred_turn_on">打开</string>

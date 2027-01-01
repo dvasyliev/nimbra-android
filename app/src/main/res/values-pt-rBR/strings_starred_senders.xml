@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Você pode ter no máximo 500 remetentes com estrela</string>
     <string name="starred_senders">Remetentes com estrela</string>
     <string name="starred_senders_note">Os novos e-mails dessas pessoas recebem uma estrela.</string>
+    <string name="auto_star_senders">Marcar remetentes escolhidos com estrela automaticamente</string>
+    <string name="collapse_starred">Recolher e-mails com estrela</string>
+    <string name="collapse_starred_note">Só os mais recentes aparecem, com “Mostrar tudo” para o restante. Desativado, a seção lista todos.</string>
     <string name="starred_first_off">Com estrela primeiro está desativado</string>
     <string name="starred_first_off_note">Ative para ver os e-mails dessas pessoas em uma seção própria no topo da caixa de entrada.</string>
     <string name="starred_turn_on">Ativar</string>

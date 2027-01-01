@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Vous pouvez avoir au plus 500 expéditeurs suivis</string>
     <string name="starred_senders">Expéditeurs suivis</string>
     <string name="starred_senders_note">Les nouveaux messages de ces personnes sont suivis.</string>
+    <string name="auto_star_senders">Suivre automatiquement les expéditeurs choisis</string>
+    <string name="collapse_starred">Réduire les messages suivis</string>
+    <string name="collapse_starred_note">Seuls les plus récents s’affichent, avec « Tout afficher » pour les autres. Désactivé, la section les affiche tous.</string>
     <string name="starred_first_off">Suivis en premier est désactivé</string>
     <string name="starred_first_off_note">Activez-le pour voir leurs messages dans une section à part en haut de la boîte de réception.</string>
     <string name="starred_turn_on">Activer</string>

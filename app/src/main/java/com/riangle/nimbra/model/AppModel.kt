@@ -161,6 +161,8 @@ data class AppState(
     val openInList: ThreadKey? = null,
     /** A list asked for (Show all), for the layout to show. */
     val requestedList: ListingKey? = null,
+    /** The Starred list Show all opened from under the Unread filter, which it keeps. */
+    val unreadStarred: ListingKey? = null,
     /** The last engine call could not reach a server. Cleared by the next that does. */
     val isOffline: Boolean = false,
     /** Whether the device has a network, as Android says (`followNetwork`); true until it says otherwise. */

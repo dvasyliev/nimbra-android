@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Du kan ha högst 500 stjärnmärkta avsändare</string>
     <string name="starred_senders">Stjärnmärkta avsändare</string>
     <string name="starred_senders_note">Ny e-post från de här personerna får en stjärna.</string>
+    <string name="auto_star_senders">Stjärnmärk valda avsändare automatiskt</string>
+    <string name="collapse_starred">Fäll ihop stjärnmärkta mejl</string>
+    <string name="collapse_starred_note">Bara de senaste visas, med ”Visa alla” för resten. När det är av listar avsnittet alla.</string>
     <string name="starred_first_off">Stjärnmärkt först är avstängt</string>
     <string name="starred_first_off_note">Slå på det för att se deras e-post i en egen del överst i inkorgen.</string>
     <string name="starred_turn_on">Slå på</string>

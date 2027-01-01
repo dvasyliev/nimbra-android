@@ -543,8 +543,6 @@ private fun More(
     item(R.string.move_to, NimbraIcon.Folder) { label(LabelRequest.Mode.Move) }
     if (state.sortsSender(key)) item(R.string.always_show_in, NimbraIcon.Inbox, run = sortSender)
     if (state.filterSource(key) != null) item(R.string.filters_like_this, NimbraIcon.Sort) { model.newFilterLike(key) }
-    val starred = state.thread(key)?.starred == true
-    item(if (starred) R.string.remove_star else R.string.star, NimbraIcon.Star) { scope.launch { model.toggleStar(key) } }
     for (person in state.starrableSenders(key, model.functions)) {
         val listed = state.isStarredSender(person.address)
         item(
@@ -553,6 +551,8 @@ private fun More(
             arg = RelatedMail.shown(person.address),
         ) { model.toggleStarSenderOf(key, person.address) }
     }
+    val starred = state.thread(key)?.starred == true
+    item(if (starred) R.string.remove_star else R.string.star, NimbraIcon.Star) { scope.launch { model.toggleStar(key) } }
     HorizontalDivider(color = colors.borderSubtle)
     if (state.isBlocked(key)) {
         item(R.string.unblock_sender, NimbraIcon.Ban) { model.unblockSenderOf(key) }

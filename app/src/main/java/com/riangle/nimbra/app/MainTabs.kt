@@ -1,6 +1,7 @@
 package com.riangle.nimbra.app
 
 import com.riangle.nimbra.model.showedRequestedList
+import com.riangle.nimbra.model.showsMailboxList
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
@@ -198,6 +199,13 @@ fun MainTabs(model: AppModel, state: AppState) {
             // Who waits in the Space before is not this one's.
             nav.popBackStack<GatekeeperRoute>(inclusive = true)
             spaceChanges++
+        }
+    }
+    // The Mailboxes tab's list, a thread over it or not; its first page lists none.
+    LaunchedEffect(destination) {
+        when {
+            destination?.hasRoute(MailboxRoute::class) == true -> model.showsMailboxList(shownList)
+            destination?.hasRoute(MailboxesRoute::class) == true -> model.showsMailboxList(null)
         }
     }
     // Show all under the Starred section: that mailbox on the Mailboxes tab, over its first page.

@@ -7,6 +7,9 @@
     <string name="starred_senders_full">별표 보낸 사람은 최대 500명입니다</string>
     <string name="starred_senders">별표 보낸 사람</string>
     <string name="starred_senders_note">이 사람들이 보낸 새 메일에는 별표가 붙습니다.</string>
+    <string name="auto_star_senders">선택한 보낸 사람 자동 별표</string>
+    <string name="collapse_starred">별표 표시된 메일 접기</string>
+    <string name="collapse_starred_note">최신 메일만 표시하고 나머지는 ‘모두 보기’로 볼 수 있습니다. 끄면 섹션에 모두 표시됩니다.</string>
     <string name="starred_first_off">‘별표 표시 우선’이 꺼져 있습니다</string>
     <string name="starred_first_off_note">켜면 이 사람들의 메일이 받은편지함 맨 위의 별도 구역에 표시됩니다.</string>
     <string name="starred_turn_on">켜기</string>

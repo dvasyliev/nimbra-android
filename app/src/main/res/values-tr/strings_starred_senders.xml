@@ -7,6 +7,9 @@
     <string name="starred_senders_full">En fazla 500 yıldızlı göndereniniz olabilir</string>
     <string name="starred_senders">Yıldızlı gönderenler</string>
     <string name="starred_senders_note">Bu kişilerden gelen yeni e-postalar yıldız alır.</string>
+    <string name="auto_star_senders">Seçili gönderenlere otomatik yıldız ekle</string>
+    <string name="collapse_starred">Yıldızlı e-postaları daralt</string>
+    <string name="collapse_starred_note">Yalnızca en yeniler görünür, kalanı için “Tümünü göster” vardır. Kapalıyken bölüm hepsini listeler.</string>
     <string name="starred_first_off">Önce yıldızlılar kapalı</string>
     <string name="starred_first_off_note">E-postalarını gelen kutusunun üstünde ayrı bir bölümde görmek için açın.</string>
     <string name="starred_turn_on">Aç</string>

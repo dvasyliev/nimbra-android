@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Je kunt maximaal 500 afzenders met ster hebben</string>
     <string name="starred_senders">Afzenders met ster</string>
     <string name="starred_senders_note">Nieuwe e-mail van deze mensen krijgt een ster.</string>
+    <string name="auto_star_senders">Gekozen afzenders automatisch van ster voorzien</string>
+    <string name="collapse_starred">E-mails met ster samenvouwen</string>
+    <string name="collapse_starred_note">Alleen de nieuwste worden getoond, met ‘Alles tonen’ voor de rest. Als dit uit staat, toont de sectie ze allemaal.</string>
     <string name="starred_first_off">Met ster eerst staat uit</string>
     <string name="starred_first_off_note">Zet het aan om hun e-mail in een eigen gedeelte boven aan de inbox te zien.</string>
     <string name="starred_turn_on">Aanzetten</string>

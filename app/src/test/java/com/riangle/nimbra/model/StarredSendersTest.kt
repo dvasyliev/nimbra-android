@@ -26,8 +26,10 @@ class StarredSendersTest {
     private val mira = "mira@example.com"
     private val t1 = ThreadKey("g1", "t1")
 
-    private fun engine(on: Boolean = true, vararg accounts: com.riangle.nimbra.core.Account = arrayOf(gmail)) =
-        FakeEngine(accounts.toList()).apply { prefs = standardPreferences.copy(starredSendersOn = on) }
+    // Collapse starred emails goes with the switch unless a test says otherwise: the section
+    // cut to its newest is what most of these are about.
+    private fun engine(on: Boolean = true, vararg accounts: com.riangle.nimbra.core.Account = arrayOf(gmail), collapse: Boolean = on) =
+        FakeEngine(accounts.toList()).apply { prefs = standardPreferences.copy(starredSendersOn = on, collapseStarred = collapse) }
 
     private fun TestScope.started(engine: FakeEngine, rows: List<ThreadRow> = listOf(row("t1"))): AppModel {
         engine.cached[inbox] = rows
@@ -229,6 +231,84 @@ class StarredSendersTest {
         assertEquals(6, app.layout().starred?.size)
         assertFalse(app.layout().hasMoreStarred)
         assertFalse(app.layout().isStarredMarked)
+    }
+
+    // Collapse starred emails, apart from Starred senders
+
+    @Test fun withoutCollapseTheSectionListsEveryOne() = runTest {
+        val app = started(engine(collapse = false), rows(6))
+        starredFirst(app)
+        assertEquals(6, app.layout().starred?.size)
+        assertFalse(app.layout().hasMoreStarred)
+        assertTrue(app.layout().isStarredMarked)
+    }
+
+    @Test fun collapseCutsTheSectionWithoutStarredSenders() = runTest {
+        val app = started(engine(on = false, collapse = true), rows(6))
+        starredFirst(app)
+        assertEquals(listOf("s1", "s2", "s3"), app.layout().starred?.map { it.id })
+        assertTrue(app.layout().hasMoreStarred)
+        assertFalse(app.layout().isStarredMarked)
+    }
+
+    @Test fun collapsedWithoutStarredSendersTheColumnGoesAsDrawn() = runTest {
+        val app = started(engine(on = false, collapse = true), mixed())
+        starredFirst(app)
+        assertEquals(listOf("s1", "s2", "s3", "p1", "p2"), app.state.value.threadKeys(ListChoice.Inbox).map { it.threadId })
+    }
+
+    @Test fun collapsedWithoutStarredSendersDoneOpensTheStarredThatMovesUp() = runTest {
+        val app = started(engine(on = false, collapse = true), rows(4))
+        starredFirst(app)
+        val open = ThreadKey("g1", "s3")
+        app.showsOpenThread(open)
+        val before = app.state.value.threadKeys(ListChoice.Inbox, open)
+        app.markDone(open)
+        assertEquals("s4", app.selectionBeside(ListChoice.Inbox, before, open, older = false)?.threadId)
+    }
+
+    // Show all under the Unread filter
+
+    private val starredList = ListingKey("g1", Mailbox.Starred)
+
+    private fun TestScope.showsAllStarred(filter: InboxFilter): AppModel {
+        val engine = engine()
+        engine.cached[starredList] = listOf(row("s1", unread = true), row("s2"), row("s3", unread = true)).map { it.copy(starred = true) }
+        val app = started(engine, rows(6))
+        app.setInboxFilter(filter)
+        app.showAllStarred()
+        app.showListing(starredList)
+        app.showsMailboxList(starredList)
+        return app
+    }
+
+    private fun AppModel.listedStarred() = state.value.threads(ListChoice.Listing(starredList)).map { it.id }
+
+    @Test fun showAllUnderUnreadKeepsTheFilter() = runTest {
+        val app = showsAllStarred(InboxFilter.Unread)
+        assertEquals(listOf("s1", "s3"), app.listedStarred())
+        app.beginSelecting(starredList)
+        app.selectAll()
+        assertEquals(listOf("s1", "s3"), app.state.value.selectedThreads.map { it.first.threadId })
+    }
+
+    @Test fun showAllTakesTheStarredListsFilterOff() = runTest {
+        val app = showsAllStarred(InboxFilter.Unread)
+        app.showAllInStarred()
+        assertEquals(listOf("s1", "s2", "s3"), app.listedStarred())
+        assertEquals(InboxFilter.Unread, app.state.value.inboxFilter)
+    }
+
+    @Test fun leftTheStarredListListsEveryOneAgain() = runTest {
+        val app = showsAllStarred(InboxFilter.Unread)
+        app.showsMailboxList(null)
+        assertEquals(listOf("s1", "s2", "s3"), app.listedStarred())
+    }
+
+    @Test fun showAllWithoutTheFilterFiltersNothingLater() = runTest {
+        val app = showsAllStarred(InboxFilter.All)
+        app.setInboxFilter(InboxFilter.Unread)
+        assertEquals(listOf("s1", "s2", "s3"), app.listedStarred())
     }
 
     @Test fun selectAllPicksWhatTheSectionedInboxLists() = runTest {

@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Puoi avere al massimo 500 mittenti Speciali</string>
     <string name="starred_senders">Mittenti Speciali</string>
     <string name="starred_senders_note">La nuova posta di queste persone viene aggiunta a Speciali.</string>
+    <string name="auto_star_senders">Aggiungi stella automatica ai mittenti scelti</string>
+    <string name="collapse_starred">Comprimi le email Speciali</string>
+    <string name="collapse_starred_note">Si vedono solo le più recenti, con “Mostra tutto” per le altre. Se disattivato, la sezione le elenca tutte.</string>
     <string name="starred_first_off">Prima gli Speciali è disattivato</string>
     <string name="starred_first_off_note">Attivalo per vedere la loro posta in una sezione a parte in cima alla posta in arrivo.</string>
     <string name="starred_turn_on">Attiva</string>

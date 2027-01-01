@@ -7,6 +7,9 @@
     <string name="starred_senders_full">Mund të kesh jo më shumë se 500 dërgues me yll</string>
     <string name="starred_senders">Dërguesit me yll</string>
     <string name="starred_senders_note">Email-et e reja nga këta persona marrin një yll.</string>
+    <string name="auto_star_senders">Yll automatik për dërguesit e zgjedhur</string>
+    <string name="collapse_starred">Palos email-et me yll</string>
+    <string name="collapse_starred_note">Shfaqen vetëm më të rejat, me “Shfaqi të gjitha” për pjesën tjetër. Kur është joaktive, seksioni i liston të gjitha.</string>
     <string name="starred_first_off">Të preferuarat në krye është joaktive</string>
     <string name="starred_first_off_note">Aktivizoje që t’i shohësh email-et e tyre në një seksion më vete në krye të hyrjeve.</string>
     <string name="starred_turn_on">Aktivizo</string>
